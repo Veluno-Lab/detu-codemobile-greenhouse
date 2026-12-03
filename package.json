@@ -1,0 +1,29 @@
+{
+  "name": "greenhouse-mobile-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GreenHouse Mobile Development Coding Agent – watches Web repos and syncs mobile via Claude Code",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "bin": { "agent": "dist/cli/index.js" },
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "agent": "tsx src/cli/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "validate:fixtures": "python3 scripts/validate_fixtures.py"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0",
+    "yaml": "^2.5.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

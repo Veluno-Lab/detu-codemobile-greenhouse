@@ -30,6 +30,7 @@ Nhận `push` và `pull_request` (closed + merged) của BE/FE.
 - AC3: Đầu ra có cấu trúc được validate schema; sai → retry tối đa N lần kèm thông báo lỗi.
 - AC4: Chế độ `mock` cho test, ghi `engine_mode` vào báo cáo.
 - AC5: Không có secret trong prompt gửi đi và trong log.
+- AC6: **Hết hạn mức Claude trước giờ reset** (hoặc hết credit / mất đăng nhập) được nhận diện (`src/engine/limits.ts`); job về hàng đợi không tính lần thử; hệ thống tạm dừng tới giờ reset (backoff nếu không có giờ); **Telegram nhận cảnh báo đúng một lần mỗi đợt** kèm giờ reset và số job chờ; khi chạy lại thành công có tin "đã hoạt động trở lại". Mẫu thông điệp là heuristic, phải bổ sung bằng thông điệp thật.
 
 ## F05 · Knowledge Base & Memory
 - AC1: `memory/` chứa ghi chú Markdown có frontmatter `status: confirmed | inferred | needs-human`, `source`, `updated`.
@@ -76,6 +77,7 @@ Nhận `push` và `pull_request` (closed + merged) của BE/FE.
 - AC3: Tự cắt thành nhiều tin (< 4096 ký tự/tin), ảnh gửi dạng media group theo module+nền tảng.
 - AC4: Job failed gửi thông báo ngay; không lộ secret.
 - AC5: Gửi lỗi thì retry có backoff, không làm job đổi trạng thái.
+- AC6: Cảnh báo sự cố Claude (hết hạn mức, hết credit, mất đăng nhập) gửi ngay, chống trùng, bật/tắt bằng `telegram.send_engine_alerts`.
 
 ## F12 · Cấu hình & secret
 - AC1: Cấu hình YAML + env; validate khi khởi động, lỗi cấu hình dừng với thông báo rõ.

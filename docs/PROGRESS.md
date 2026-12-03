@@ -3,15 +3,15 @@
 Ngày cập nhật cuối: 2026-12-03
 
 ## Trạng thái hiện tại
-Chưa bắt đầu code. Bộ khung (tài liệu, schema, fixture, runtime assets) đã có. Milestone tiếp theo: **M0**.
+M0 xong một phần, **M1 và M2 xong**, cộng phần engine cần cho yêu cầu "báo Telegram khi Claude hết hạn mức" (một phần của M4/M11). Milestone tiếp theo: **M3** (workspace + diff + phân loại).
 
 | Milestone | Trạng thái | Ghi chú |
 |---|---|---|
 | M0 Spike môi trường | xong một phần | Xem mục M0 bên dưới |
-| M1 Khung dịch vụ | chưa làm | |
-| M2 Webhook + hàng đợi | chưa làm | |
+| M1 Khung dịch vụ | **xong** | config+validate, logger che secret, SQLite migration, CLI `agent` |
+| M2 Webhook + hàng đợi | **xong** | HMAC, lọc ref, dedupe, batch, lease/khôi phục, healthz |
 | M3 Workspace + diff | chưa làm | |
-| M4 Engine + Analyzer | chưa làm | |
+| M4 Engine + Analyzer | một phần | Đã có: runner spawn CLI (timeout, env allow-list), phân loại hết hạn mức/đăng nhập, cảnh báo Telegram. Chưa có: change-analyzer, validate schema đầu ra, chế độ mock, thử với CLI thật |
 | M5 Memory | chưa làm | |
 | M6 Coding Zalo + PR | chưa làm | |
 | M7 Test + ảnh | chưa làm | |
@@ -29,13 +29,18 @@ Chưa bắt đầu code. Bộ khung (tài liệu, schema, fixture, runtime asset
 | Repo đích dịch vụ `Veluno-Lab/detu-codemobile-greenhouse` | Truy cập SSH OK, repo rỗng |
 
 ## Đã chạy thật / chưa chạy thật
-- Chạy thật: kiểm tra môi trường M0 ở trên.
+- Chạy thật: kiểm tra môi trường M0; **57 test vitest** (`npm test`); smoke test server thật bằng webhook có chữ ký HMAC thật (payload giả lập): 401 khi sai chữ ký, vào hàng đợi khi đúng, gửi lại không tạo job trùng, log không chứa secret.
+- Chạy bằng **CLI giả** (script `fake claude`, chứng minh xử lý tiến trình chứ không phải hành vi CLI thật): timeout kill cả nhóm tiến trình, spawn lỗi, thông điệp hết hạn mức → `EngineUnavailableError`.
+- Mô phỏng bằng đồng hồ giả + notifier giả (`test/limit-alert-flow.test.ts`): toàn bộ vòng hết hạn mức → cảnh báo → tạm dừng → tới giờ reset chạy lại → báo hoạt động trở lại; không spam; gửi Telegram lỗi thì cảnh báo lại được lần sau.
+- **CHƯA chạy thật**: gửi tin Telegram thật; `claude` CLI thật; thông điệp hết hạn mức thật của Claude Pro (mẫu nhận diện là heuristic); Docker; GitHub webhook thật.
 - Chỉ viết tài liệu: toàn bộ thư mục này.
 
 ## Bị chặn
 - `claude` CLI chưa cài ở nơi chạy dịch vụ → cờ CLI và thông điệp hết hạn mức chưa xác minh (mẫu nhận diện là heuristic).
+- Chưa gửi được tin Telegram thật (cần bot token + group id của bạn): chạy `npm run agent -- test-telegram` sau khi điền `.env`.
 - Docker daemon chưa chạy → chưa thử docker compose / BE test thật.
 - D-07: chưa xác minh dùng Claude Pro cho chạy tự động (cần thử ở M0 và bạn đọc điều khoản).
 
 ## Nhật ký thay đổi
 - 2026-12-03 v0.1: tạo bộ khung từ `prompts/claude-coding-agent-package.md`.
+- 2026-12-03 v0.2: M0 (một phần), M1, M2, engine runner + cảnh báo hết hạn mức Claude qua Telegram; chuyển sang repo Veluno-Lab/detu-codemobile-greenhouse.

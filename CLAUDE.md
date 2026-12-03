@@ -9,10 +9,10 @@ Bạn (Claude Code) đang **xây dựng dịch vụ này**, không phải đang 
 3. Theo nhu cầu: `docs/03-architecture.md`, `04-data-model.md`, `05-claude-engine.md`, `06-safety-git-policy.md`, `07-testing-reporting.md`, `09-deployment.md`.
 
 ## Stack (đã chốt, xem DECISIONS D-01…)
-Node ≥ 22, TypeScript strict, Fastify (webhook), better-sqlite3 (job + lịch sử), Markdown trong `memory/` (kiến thức, có git), Playwright (ảnh), Docker Compose, vitest. Không thêm Redis/Postgres/Vector DB khi chưa có số liệu cho thấy cần.
+Node ≥ 22, TypeScript strict, Fastify (webhook), `node:sqlite` có sẵn của Node (job + lịch sử), Markdown trong `memory/` (kiến thức, có git), Playwright (ảnh), Docker Compose, vitest. Không thêm Redis/Postgres/Vector DB khi chưa có số liệu cho thấy cần.
 
 ## Cấu trúc
-- `src/` mã dịch vụ (sẽ tạo ở M1): `webhook/ queue/ workspace/ analysis/ engine/ memory/ workflow/ testing/ screenshot/ report/ config/ cli/`
+- `src/` mã dịch vụ. Đã có: `config/ db/ queue/ webhook/ engine/ notify/ workflow/ cli/`. Sẽ thêm: `workspace/ analysis/ memory/ testing/ screenshot/ report/`
 - `runtime/` tài sản nạp vào workspace mobile khi chạy job (CLAUDE.mobile.md, agents, skills, prompts). **Không** nhầm với `.claude/` (của bạn khi build).
 - `schemas/` JSON Schema hợp đồng giữa các bước; `fixtures/` dữ liệu **giả lập, đã gắn nhãn**, phải qua validate.
 - `memory/` kiến thức dự án (xem `docs/04-data-model.md`).

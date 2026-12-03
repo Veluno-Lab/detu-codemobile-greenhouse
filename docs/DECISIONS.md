@@ -6,7 +6,7 @@ Trạng thái: **chốt** (theo brief), **đề xuất** (tôi chọn, chờ b�
 |---|---|---|---|
 | D-01 | Ngôn ngữ Node 22 + TypeScript | đề xuất | Cùng stack BE/FE/mini-app; Claude Code là CLI Node |
 | D-02 | Fastify cho webhook | đề xuất | Raw body cho HMAC |
-| D-03 | SQLite cho queue + lịch sử, không Redis/Postgres | đề xuất | 1 máy, tải thấp; đổi khi có nhiều worker |
+| D-03 | SQLite cho queue + lịch sử, không Redis/Postgres. Dùng `node:sqlite` có sẵn của Node (≥ 22.13), không dùng better-sqlite3 | **đã áp dụng (M1)** | 1 máy, tải thấp; không cần biên dịch native; `node:sqlite` còn mới nên theo dõi thay đổi API khi nâng Node |
 | D-04 | Memory = Markdown trong git + SQLite lịch sử; chưa dùng vector DB | đề xuất | Dễ kiểm tra, có phiên bản; brief ưu tiên đơn giản |
 | D-05 | Claude Code là engine AI duy nhất | **chốt** | Brief |
 | D-06 | Orchestrator là mã thường; sub-agent chỉ cho phân tích/coding/tóm tắt | đề xuất | Brief: không dùng AI cho việc làm được bằng logic |
@@ -17,6 +17,7 @@ Trạng thái: **chốt** (theo brief), **đề xuất** (tôi chọn, chờ b�
 | D-11 | Engine (mã) push + mở PR; Claude không có quyền push/mạng | đề xuất | Giảm bề mặt rủi ro |
 | D-12 | Ảnh giao diện lấy từ trình duyệt giả lập di động (Playwright), ghi rõ "không phải Zalo thật" | đề xuất | Không thể chụp Zalo thật từ server |
 | D-13 | iOS luôn `not_run` trên Linux | **chốt** | Xcode chỉ có trên macOS |
+| D-15 | Khi Claude hết hạn mức trước giờ reset: job về hàng đợi (không tính lần thử), toàn hệ thống tạm dừng tới giờ reset (hoặc backoff nếu không đọc được giờ), **báo Telegram một lần mỗi đợt** + báo khi hoạt động trở lại. Hết credit hoặc mất đăng nhập: dừng tới khi người chạy `agent resume` | **chốt (theo yêu cầu chủ dự án)** | Cách nhận diện thông điệp là heuristic chưa xác minh với CLI thật |
 | D-14 | Mặc định `dry_run: true` cho tới khi bạn bật PR thật | đề xuất | An toàn lần đầu |
 
 ## Câu hỏi cho chủ dự án

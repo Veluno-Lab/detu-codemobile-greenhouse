@@ -19,6 +19,9 @@ CREATE TABLE events (
 CREATE TABLE jobs (
   id INTEGER PRIMARY KEY,
   status TEXT NOT NULL,             -- queued|running|succeeded|partial|failed|cancelled|no_mobile_change
+  not_before TEXT NOT NULL,         -- sớm nhất được nhận: cửa sổ gom batch, hoặc giờ reset khi Claude hết hạn mức
+  last_failure TEXT,                -- engine_rate_limited | engine_auth_failed | engine_credit_balance
+  worker_id TEXT,
   step TEXT,                        -- bước hiện tại của workflow
   be_base TEXT, be_head TEXT, fe_base TEXT, fe_head TEXT,   -- khoảng SHA đồng bộ
   branch TEXT, pr_url TEXT,
@@ -47,6 +50,8 @@ CREATE TABLE lessons (              -- Execution Memory có cấu trúc
   summary TEXT, created_at TEXT
 );
 ```
+
+Hai bảng vận hành: `engine_state(key,value)` (paused_until, paused_reason, manual_pause, recovery_pending) và `notifications_sent(key,sent_at)` (chống gửi trùng cảnh báo). Schema thực tế: `src/db/index.ts` (migration có `user_version`).
 
 Tệp lớn (log Claude, ảnh, báo cáo) nằm ở `data/jobs/<id>/` và `data/reports/<id>/`; DB chỉ giữ đường dẫn.
 

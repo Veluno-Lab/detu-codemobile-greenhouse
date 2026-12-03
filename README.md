@@ -26,6 +26,20 @@ claude                      # mở Claude Code tại đây
 | `checklists/` | Checklist code, test, bảo mật, triển khai, nghiệm thu |
 | `scripts/` | Script tiện ích (validate fixtures) |
 
+## Phát triển
+```bash
+npm install
+npm run typecheck && npm test      # 57 test
+cp .env.example .env && cp config/agent.config.example.yaml config/agent.config.yaml   # rồi điền
+npm run agent -- config check
+npm run dev                         # webhook server (cổng 8787)
+npm run agent -- status | jobs | pause | resume | test-telegram
+```
+Cần Node ≥ 22.13 (dùng `node:sqlite` có sẵn). Trạng thái từng milestone: `docs/PROGRESS.md`.
+
+## Cảnh báo Telegram khi Claude hết hạn mức
+Khi Claude (Pro) hết hạn mức trước giờ reset, mất đăng nhập hoặc hết credit, dịch vụ tạm dừng hàng đợi, giữ job lại và báo Telegram (một lần mỗi đợt, kèm giờ reset nếu đọc được; có tin báo khi hoạt động trở lại). Chi tiết và giới hạn của cách nhận diện: `docs/05-claude-engine.md`.
+
 ## Điểm cần bạn quyết định trước khi chạy thật
 Xem `docs/DECISIONS.md`. Quan trọng nhất: **dùng Claude Pro để chạy tự động 24/7 trên server có phù hợp điều khoản và giới hạn không** (D-07) – chưa được xác minh, cần bạn kiểm tra chính sách Anthropic hiện hành.
 
