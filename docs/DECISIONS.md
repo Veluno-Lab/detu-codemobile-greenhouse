@@ -10,7 +10,7 @@ Trạng thái: **chốt** (theo brief), **đề xuất** (tôi chọn, chờ b�
 | D-04 | Memory = Markdown trong git + SQLite lịch sử; chưa dùng vector DB | đề xuất | Dễ kiểm tra, có phiên bản; brief ưu tiên đơn giản |
 | D-05 | Claude Code là engine AI duy nhất | **chốt** | Brief |
 | D-06 | Orchestrator là mã thường; sub-agent chỉ cho phân tích/coding/tóm tắt | đề xuất | Brief: không dùng AI cho việc làm được bằng logic |
-| D-07 | **Xác thực Claude**: thứ tự thử `subscription_login` → `subscription_token` → `api_key` | **mở – cần bạn** | Chưa xác minh được Pro có chạy `claude -p` tự động trên server ổn định và hợp điều khoản. M0 thử thật; bạn đọc điều khoản Anthropic hiện hành và ghi kết luận vào đây |
+| D-07 | **Xác thực Claude**: thứ tự thử `subscription_login` → `subscription_token` → `api_key` | **một phần đã xác minh** | `subscription_login` đã chạy được trên máy dev (gói Pro): `claude -p` JSON thành công, `claude auth status` đọc được, một lần phân tích thật chạy xong (xem PROGRESS). **Chưa xác minh:** hạn mức khi chạy dài/24-7, hành vi khi hết hạn mức, điều khoản của Anthropic cho chạy tự động bằng gói cá nhân. Bạn cần tự đọc điều khoản hiện hành và ghi kết luận vào đây |
 | D-08 | Repo mobile dùng `apps/zalo-mini-app` và `apps/mobile` (thực tế), không phải `zalo-mini-app/`, `mobile/` như prompt gốc | **chốt** | Đã push repo; đường dẫn đặt trong config |
 | D-09 | Tài sản runtime (CLAUDE.mobile.md, agents, skills) giữ trong dịch vụ này và **đồng bộ vào workspace job, không commit vào PR mobile** | đề xuất | Tránh làm bẩn repo mobile; đổi nếu bạn muốn chúng nằm trong repo mobile |
 | D-10 | "Native" = React Native (không viết Android/iOS riêng); F07 ngủ đông tới khi `apps/mobile` được khởi tạo | **chốt** | Chủ dự án |

@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, validateRuntime } from './config/load.js';
 import { createLogger, type Logger } from './config/logger.js';
 import { createRedactor, secretValuesOf, type Redactor } from './config/redact.js';
@@ -25,6 +26,8 @@ export interface App {
   git: GitRunner;
   heads: RepoHeads;
   workspace: WorkspaceManager;
+  runtimeDir: string;
+  schemaDir: string;
   problems: string[];
   dataDir: string;
 }
@@ -61,5 +64,7 @@ export function bootstrap(env: NodeJS.ProcessEnv = process.env): App {
     repos: config.github.repos,
     git, heads, logger,
   });
-  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, git, heads, workspace, problems, dataDir };
+  const runtimeDir = fileURLToPath(new URL('../runtime', import.meta.url));
+  const schemaDir = fileURLToPath(new URL('../schemas', import.meta.url));
+  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, git, heads, workspace, runtimeDir, schemaDir, problems, dataDir };
 }

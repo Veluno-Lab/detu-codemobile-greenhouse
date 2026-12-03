@@ -14,7 +14,10 @@ github:
 
 claude:
   auth_mode: subscription_login   # subscription_login | subscription_token | api_key  (xem docs/05, D-07)
-  cli_path: claude
+  cli_path: claude                # hoặc đặt biến môi trường CLAUDE_CLI_PATH
+  mode: claude                    # claude | mock (mock chỉ cho test)
+  auth_check_interval_minutes: 60 # kiểm tra `claude auth status` định kỳ (miễn phí)
+  login_expiry_warn_days: 3       # nhắc Telegram khi phiên đăng nhập còn ≤ N ngày
   max_concurrent_sessions: 1
   timeouts_ms: { analyze: 600000, code: 1800000, diagnose: 900000, summarize: 300000 }
   max_turns:   { analyze: 30, code: 80, diagnose: 40, summarize: 10 }

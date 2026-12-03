@@ -53,11 +53,18 @@ export const configSchema = z.object({
           assume_timezone: z.string().default('Asia/Ho_Chi_Minh'),
         })
         .default({}),
-      // CLI flag spelling is UNVERIFIED until M0 is repeated on a machine with the CLI (docs/05).
+      // Flag spelling verified against Claude Code 2.1.332 (docs/05). `--max-turns` works but is not listed in --help.
+      auth_check_interval_minutes: z.number().positive().default(60), // `claude auth status` poll (subscription_login only)
+      login_expiry_warn_days: z.number().positive().default(3),
+      analyze_allowed_tools: z.array(z.string()).default(['Read', 'Glob', 'Grep', 'Bash(git diff *)', 'Bash(git show *)', 'Bash(git log *)']),
+      mode: z.enum(['claude', 'mock']).default('claude'), // mock: canned output for tests only; reports must say so
       cli_flags: z
         .object({
           print: z.array(z.string()).default(['-p']),
-          output: z.array(z.string()).default(['--output-format', 'json']),
+          output: z.array(z.string()).default(['--output-format', 'json', '--no-session-persistence']),
+          permission_mode: z.string().default('--permission-mode'),
+          agent: z.string().default('--agent'),
+          add_dir: z.string().default('--add-dir'),
           allowed_tools: z.string().default('--allowedTools'),
           disallowed_tools: z.string().default('--disallowedTools'),
           max_turns: z.string().default('--max-turns'),

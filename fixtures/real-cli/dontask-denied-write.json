@@ -1,0 +1,112 @@
+{
+ "duration_api_ms": 6900,
+ "stop_reason": "end_turn",
+ "session_id": "00000000-0000-0000-0000-000000000000",
+ "total_cost_usd": 0.0536265,
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 10863,
+  "cache_read_input_tokens": 31265,
+  "output_tokens": 704,
+  "output_tokens_details": {
+   "thinking_tokens": 299
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 10863,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 555,
+    "cache_read_input_tokens": 19798,
+    "cache_creation_input_tokens": 2532,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 2532
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null
+ },
+ "modelUsage": {
+  "claude-sonnet-5-5": {
+   "inputTokens": 4,
+   "outputTokens": 704,
+   "cacheReadInputTokens": 31265,
+   "cacheCreationInputTokens": 10863,
+   "webSearchRequests": 0,
+   "costUSD": 0.0536265,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 299,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 10863,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "permission_denials": [
+  {
+   "tool_name": "Write",
+   "tool_use_id": "toolu_017W6tmdS8YMHwtfE5F5s76K",
+   "tool_input": {
+    "file_path": "<path>",
+    "content": "hi\n"
+   }
+  }
+ ],
+ "terminal_reason": "completed",
+ "fast_mode_state": "off",
+ "fast_mode_disabled_reason": "sdk_opt_in_required",
+ "subagent_stats": {
+  "spawned": 0,
+  "requested": {
+   "background": 0,
+   "foreground": 0,
+   "unset": 0
+  },
+  "started_in_background": 0,
+  "max_depth": 0,
+  "spawned_by_subagents": 0,
+  "completed": 0,
+  "failed": 0,
+  "killed": {
+   "parent": 0,
+   "user": 0,
+   "system": 0
+  },
+  "refused": {
+   "depth_limit": 0,
+   "concurrency_limit": 0,
+   "budget": 0
+  },
+  "by_type": {}
+ },
+ "safety_stops": 0,
+ "is_error": false,
+ "num_turns": 2,
+ "subtype": "success",
+ "api_error_status": null,
+ "result": "I couldn't create `made-a.txt`. The Write tool was denied because Claude Code is in \"don't ask\" mode, which blocks tools that aren't pre-approved. I didn't try to get around the denial with a shell command.\n\nThe file would go in `<path>` and contain `hi`.\n\nTo fix this, you could do one of these:\n- Allow the Write tool for this session, for example by adding it to your permission allowlist or switching permission modes, then ask me again.\n- Tell me to use Bash (for example `echo hi > made-a.txt`) if you're fine with that route.",
+ "ttft_ms": 2124,
+ "type": "result",
+ "duration_ms": 7538,
+ "uuid": "00000000-0000-0000-0000-000000000000",
+ "ttft_stream_ms": 1497,
+ "time_to_request_ms": 621,
+ "first_content_frame_ms": 1497,
+ "queued_turn_count": 0,
+ "result_index": 0,
+ "credential_expires_at": "2026-12-29T19:52:00.266Z",
+ "_fixture": "REAL output of `claude -p ... --output-format json` (Claude Code 2.1.332, 2026-12-03). IDs and paths sanitised. Not fictional."
+}

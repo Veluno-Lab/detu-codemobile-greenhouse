@@ -13,6 +13,8 @@ export interface WebhookDeps {
   maxBodyBytes: number;
   repos: RepoMap;
   now?: () => Date;
+  /** Last result of the periodic `claude auth status` check, for /healthz. */
+  authInfo?: () => unknown;
 }
 
 export function buildServer(deps: WebhookDeps): FastifyInstance {
@@ -28,6 +30,7 @@ export function buildServer(deps: WebhookDeps): FastifyInstance {
       ok: true,
       queue: deps.queue.stats(),
       engine: { paused: pause.paused, until: pause.until?.toISOString() ?? null, reason: pause.reason ?? null },
+      claude: deps.authInfo?.() ?? null,
     };
   });
 

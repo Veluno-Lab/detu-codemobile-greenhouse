@@ -39,6 +39,9 @@ export function loadConfig(configPath: string, env: NodeJS.ProcessEnv = process.
     claudeOauthToken: nonEmpty(env.CLAUDE_CODE_OAUTH_TOKEN),
     anthropicApiKey: nonEmpty(env.ANTHROPIC_API_KEY),
   };
+  // The CLI is often not on PATH for a service user (or lives in an IDE extension folder): allow an env override.
+  const cliOverride = nonEmpty(env.CLAUDE_CLI_PATH);
+  if (cliOverride) parsed.data.claude.cli_path = cliOverride;
   return { config: parsed.data, secrets };
 }
 

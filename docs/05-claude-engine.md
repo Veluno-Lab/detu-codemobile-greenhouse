@@ -40,23 +40,41 @@ Vì vậy engine hỗ trợ 3 chế độ xác thực, chọn bằng cấu hình
 
 Khi chạm giới hạn: job chuyển `engine_rate_limited`, **không retry liên tục**; engine lùi theo thời gian (config), gửi cảnh báo Telegram, các job sau xếp hàng chờ. Có `max_jobs_per_day` để tự giới hạn tiêu thụ.
 
-## Cờ CLI
-Dự kiến dùng (cần xác minh `claude --help` ở M0, điền kết quả vào mục "Đã xác minh"): chế độ in không tương tác `-p`; `--output-format json`; `--allowedTools` / `--disallowedTools`; `--max-turns`; `--permission-mode`; `--append-system-prompt`.
-**Không được** dùng cờ bỏ qua toàn bộ kiểm soát quyền trên máy dùng chung; nếu workspace chạy trong container cô lập và M0 xác minh cờ tồn tại, ghi quyết định riêng vào DECISIONS.
+## Cờ CLI (ĐÃ XÁC MINH trên Claude Code 2.1.332, macOS, 2026-12-03)
+Nguồn: `claude --help` và các lần chạy thật. Dùng trong `src/engine/runner.ts`.
 
-### Đã xác minh (M0, 2026-12-03, máy dev macOS)
-- **Chưa xác minh được cờ CLI**: lệnh `claude` không có trong PATH của môi trường chạy M0 (Claude Code chạy trong extension VS Code). Danh sách cờ ở trên vẫn là **dự kiến**.
-- Việc cần làm trên máy/server sẽ chạy dịch vụ: cài CLI, chạy skill `verify-claude-cli`, điền kết quả vào đây.
-- Hệ quả cho mã: `src/engine/` đọc tên cờ từ cấu hình (`claude.cli_flags`), không hardcode rải rác; nhận diện giới hạn dùng bằng bộ mẫu **có thể cập nhật** (xem mục dưới) vì thông điệp thật chưa được xác minh.
+| Mục đích | Cờ | Ghi chú đã quan sát |
+|---|---|---|
+| Không tương tác | `-p` / `--print` | Cần đóng stdin (runner dùng `stdio: ignore`); nếu để mở CLI chờ 3 giây rồi cảnh báo "no stdin data received" |
+| Đầu ra JSON | `--output-format json` | Chỉ có tác dụng với `-p`. Một object: `result`, `is_error`, `subtype`, `terminal_reason`, `api_error_status`, `permission_denials[]`, `total_cost_usd`, `num_turns`, `session_id`, `usage` |
+| Không lưu phiên | `--no-session-persistence` | Chỉ với `-p` |
+| Cho/cấm công cụ | `--allowedTools`, `--disallowedTools` | Danh sách phân tách bằng dấu phẩy; mẫu dạng `Bash(git diff *)` |
+| Tắt công cụ | `--tools ""` | Dùng cho lần thử "OK" |
+| Chế độ quyền | `--permission-mode` | Giá trị: `acceptEdits, auto, bypassPermissions, manual, dontAsk, plan` |
+| Số lượt tối đa | `--max-turns N` | **Không có trong `--help` nhưng được chấp nhận và thực thi**: vượt thì thoát mã 1, `subtype: error_max_turns`, `terminal_reason: max_turns`. Có thể bị đổi/bỏ ở bản sau → có test phát lại output thật |
+| Thêm thư mục đọc được | `--add-dir` | Dạng biến-lượng (variadic): runner luôn đặt cờ khác ngay sau, prompt luôn đứng sau `--max-turns N` để không bị nuốt |
+| Chọn subagent | `--agent <tên>` | Lấy từ `<cwd>/.claude/agents` |
+| Thêm system prompt | `--append-system-prompt` | |
+| Khác (chưa dùng) | `--json-schema`, `--max-budget-usd`, `--model`, `--fallback-model`, `--settings`, `--setting-sources`, `--bare` | `--bare` KHÔNG dùng: nó chỉ chấp nhận API key, không đọc đăng nhập thuê bao |
+| Cờ lạ | — | CLI từ chối: `error: unknown option '...'`, thoát mã 1 |
+
+### Hành vi quan trọng đã quan sát
+- **Chưa đăng nhập:** JSON `result: "Not logged in · Please run /login"`, `is_error: true`, thoát mã 1, `subtype: "success"` (!), `terminal_reason: "api_error"`. Đừng dựa vào `subtype` để biết thành công.
+- **Đăng nhập nằm trong kho credential của hệ điều hành, không phải biến môi trường.** Chạy với môi trường rỗng chỉ có `PATH`+`HOME` thì CLI báo chưa đăng nhập; thêm `USER, LOGNAME, SHELL, LANG, TERM, TMPDIR` thì đăng nhập được. Vì vậy allow-list env của runner có các biến này.
+- **`claude auth status`**: JSON gồm `loggedIn, authMethod, subscriptionType, loginExpiresAt` (và e-mail, mã tổ chức: dịch vụ **không bao giờ lưu hoặc in** hai trường này). Không tốn hạn mức → dùng cho `/healthz`, giám sát định kỳ và cảnh báo sắp hết hạn đăng nhập.
+- **Chế độ quyền cho chạy headless:** `dontAsk` từ chối công cụ không có trong danh sách cho phép mà **không treo** (thoát mã 0, ghi vào `permission_denials`); `acceptEdits` + `--allowedTools Write` cho phép tạo tệp. → bước phân tích dùng `dontAsk`, bước coding dùng `acceptEdits`. Engine luôn đưa `permission_denials` ra log/báo cáo.
+- **Gói Pro:** lệnh `-p` nhỏ chạy thành công bằng đăng nhập thuê bao (không thấy lỗi "credit balance"). `total_cost_usd` vẫn được báo (giá trị tương đương API, chỉ để tham khảo). Hành vi dài hạn, trần sử dụng và điều khoản cho chạy tự động **vẫn chưa xác minh** (D-07).
+- **Vị trí CLI:** không có trong PATH; bản tìm thấy là binary đi kèm extension VS Code (`~/.vscode/extensions/anthropic.claude-code-<version>-<platform>/resources/native-binary/claude`), đường dẫn đổi theo phiên bản. Trên "server": cài bản độc lập bằng `claude install` rồi đặt `CLAUDE_CLI_PATH`.
+- **Chưa quan sát được:** thông điệp thật khi **hết hạn mức**. Trường `api_error_status` (kỳ vọng 429) và các mẫu chữ trong `src/engine/limits.ts` vẫn là phỏng đoán.
 
 ## Giới hạn dùng của Claude Pro & thông báo Telegram
 Yêu cầu của chủ dự án: khi tài khoản Claude Pro hết hạn mức trước giờ reset, **báo ngay lên Telegram**.
 Thiết kế:
-1. Engine phân loại lỗi thành `rate_limited` (hết hạn mức/quota), `auth_failed` (chưa đăng nhập/token hết hạn), `other`, bằng `src/engine/limits.ts` (bộ mẫu regex trên stdout/stderr/JSON `is_error`). Các mẫu là **heuristic chưa xác minh với CLI thật**; test dùng mẫu tổng hợp (ghi rõ), và phải cập nhật bằng thông điệp thật khi M0 trên server bắt được.
+1. Engine phân loại lỗi thành `rate_limited` (hết hạn mức/quota), `auth_failed`, `max_turns`, `other` bằng `src/engine/limits.ts`: **tín hiệu có cấu trúc trước** (`subtype`, `terminal_reason`, `api_error_status` - đã thấy ở output thật), sau đó mới tới mẫu chữ. Với `auth_failed` và `max_turns` đã có output thật làm fixture (`fixtures/real-cli/`). Với `rate_limited` mẫu vẫn là **heuristic chưa xác minh** vì chưa gặp thông điệp thật; phải bổ sung khi bắt được.
 2. Nếu thông điệp có thời điểm reset (epoch hoặc giờ) thì parse thành `resetAt`; nếu không, dùng `claude.rate_limit.backoff_minutes`.
 3. Job → `engine_rate_limited`, hàng đợi **tạm dừng tới `resetAt`** (bảng `engine_state`), không retry mù.
 4. Gửi Telegram một lần cho mỗi cửa sổ giới hạn (dedupe theo `resetAt`): nội dung gồm job id, bước, thời điểm reset dự kiến (hoặc "chưa rõ, thử lại sau N phút") và số job đang chờ. Khi tới giờ reset và engine chạy lại thành công, gửi tin "đã hoạt động lại".
-5. Tương tự cho `auth_failed`: báo ngay, yêu cầu đăng nhập lại.
+5. `auth_failed`: báo ngay. Ngoài ra `src/engine/auth-monitor.ts` chạy `claude auth status` định kỳ (mặc định 60 phút, miễn phí): mất đăng nhập → tạm dừng + báo; đăng nhập lại → **tự chạy tiếp**; còn ≤ 3 ngày hết hạn đăng nhập → nhắc mỗi ngày một lần.
 
 ## Nạp ngữ cảnh vào workspace job
 Engine tạo workspace: `repos/` (mobile ghi được; be/fe chỉ đọc) và đồng bộ:

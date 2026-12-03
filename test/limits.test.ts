@@ -82,3 +82,30 @@ describe('reset time parsing', () => {
     expect(formatLocal(d, TZ)).toBe('15:00 03/12/2026');
   });
 });
+
+// ---- REAL outputs captured from Claude Code 2.1.332 on 2026-12-03 (fixtures/real-cli) ----
+import { readFileSync } from 'node:fs';
+const real = (n: string): string => JSON.stringify(JSON.parse(readFileSync(`fixtures/real-cli/${n}.json`, 'utf8')));
+
+describe('classifyEngineFailure with REAL CLI output', () => {
+  it('"Not logged in" (exit 1, is_error, subtype=success!) -> auth_failed', () => {
+    expect(run(real('not-logged-in'), '', 1).kind).toBe('auth_failed');
+  });
+  it('error_max_turns -> max_turns (a job problem, not an engine outage)', () => {
+    expect(run(real('max-turns'), '', 1).kind).toBe('max_turns');
+  });
+  it('a permission denial is a normal successful run', () => {
+    expect(run(real('dontask-denied-write'), '', 0)).toEqual({ kind: 'none' });
+    expect(run(real('acceptedits-write-ok'), '', 0)).toEqual({ kind: 'none' });
+  });
+});
+
+describe('structured signals (shape from the real CLI; the 429 value itself is UNVERIFIED)', () => {
+  it('api_error_status 429 -> rate_limited even if the wording is unknown', () => {
+    const c = run(JSON.stringify({ is_error: true, terminal_reason: 'api_error', api_error_status: 429, result: 'Something went wrong' }), '', 1);
+    expect(c).toMatchObject({ kind: 'rate_limited', reason: 'http_429' });
+  });
+  it('api_error_status 401 -> auth_failed', () => {
+    expect(run(JSON.stringify({ is_error: true, api_error_status: 401, result: 'x' }), '', 1).kind).toBe('auth_failed');
+  });
+});

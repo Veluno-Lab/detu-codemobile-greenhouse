@@ -114,6 +114,18 @@ export class JobQueue {
     });
   }
 
+  /** Debug/CLI: claim one specific queued job right now (ignores the batch window and any pause). */
+  claimJob(id: number, workerId: string): JobRow | null {
+    return tx(this.db, () => {
+      const row = this.get(id);
+      if (!row || row.status !== 'queued') return null;
+      this.db
+        .prepare("UPDATE jobs SET status='running', worker_id=?, lease_until=?, started_at=COALESCE(started_at, ?), attempts=attempts+1 WHERE id=?")
+        .run(workerId, this.iso(this.opts.leaseSeconds), this.iso(), id);
+      return this.get(id)!;
+    });
+  }
+
   get(id: number): JobRow | undefined {
     return this.db.prepare('SELECT * FROM jobs WHERE id = ?').get(id) as JobRow | undefined;
   }

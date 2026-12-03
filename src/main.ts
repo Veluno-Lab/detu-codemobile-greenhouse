@@ -3,6 +3,8 @@ import { repoFullName } from './webhook/github.js';
 import { buildServer } from './webhook/server.js';
 import { bootstrap } from './bootstrap.js';
 import { Worker } from './workflow/worker.js';
+import { readAuthStatus, type AuthProbe } from './engine/auth-status.js';
+import { monitorOnce } from './engine/auth-monitor.js';
 
 async function main(): Promise<void> {
   const app = bootstrap();
@@ -11,7 +13,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const { config, secrets, logger, queue, state } = app;
+  let lastAuth: AuthProbe | undefined;
   const server = buildServer({
+    authInfo: () => (lastAuth?.ok ? { loggedIn: lastAuth.status.loggedIn, subscription: lastAuth.status.subscriptionType ?? null, loginExpiresAt: lastAuth.status.loginExpiresAt?.toISOString() ?? null } : lastAuth ? { error: lastAuth.error } : null),
     queue, engine: state, logger,
     secret: secrets.webhookSecret!,
     path: config.github.webhook_path,
@@ -43,8 +47,21 @@ async function main(): Promise<void> {
     }, config.workflow.poll_interval_seconds * 1000);
   }
 
+  let authTimer: NodeJS.Timeout | undefined;
+  if (config.claude.auth_mode === 'subscription_login') {
+    const check = (): void => {
+      monitorOnce({
+        probe: () => readAuthStatus({ cliPath: config.claude.cli_path, authMode: config.claude.auth_mode, secrets }),
+        alerts: app.alerts, state, queue, logger, warnDays: config.claude.login_expiry_warn_days,
+      }).then((p) => { lastAuth = p; }).catch((e) => logger.error('auth monitor failed', { error: e }));
+    };
+    check();
+    authTimer = setInterval(check, config.claude.auth_check_interval_minutes * 60_000);
+  }
+
   const stop = async (): Promise<void> => {
     if (timer) clearInterval(timer);
+    if (authTimer) clearInterval(authTimer);
     await server.close();
     app.db.close();
     process.exit(0);

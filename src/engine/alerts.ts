@@ -61,7 +61,7 @@ export class EngineAlerts {
         [
           '🔐 CLAUDE CHƯA ĐĂNG NHẬP / TOKEN HẾT HẠN',
           `Job #${job.id} dừng ở bước: ${step}.`,
-          'Hệ thống đã tạm dừng toàn bộ job. Cần đăng nhập lại Claude trên server (chạy `claude`), sau đó chạy `agent resume`.',
+          'Hệ thống đã tạm dừng toàn bộ job. Cần đăng nhập lại Claude trên server (chạy `claude auth login`). Sau khi đăng nhập, hệ thống tự chạy tiếp ở lần kiểm tra kế tiếp (hoặc chạy `agent resume` để chạy ngay).',
           `Thông báo gốc: ${raw}`,
         ].join('\n'),
         this.d.engineAlerts,
@@ -105,6 +105,34 @@ export class EngineAlerts {
         `Các job đang chờ: ${this.d.queue.waitingCount()}. Hệ thống tự tạm dừng và sẽ tự chạy lại, không cần thao tác.`,
         `Thông báo gốc: ${raw}`,
       ].join('\n'),
+      this.d.engineAlerts,
+    );
+  }
+
+  /** Found by the periodic `claude auth status` check (no job involved). */
+  async onLoginLost(): Promise<void> {
+    if (!this.d.state.pauseInfo(this.now()).paused) this.d.state.pauseManual('auth_failed');
+    await this.sendOnce(
+      `auth_failed:${Math.floor(this.now().getTime() / BUCKET_MS)}`,
+      ['🔐 CLAUDE ĐÃ ĐĂNG XUẤT / PHIÊN ĐĂNG NHẬP HẾT HẠN', 'Hệ thống tạm dừng các job. Đăng nhập lại trên server bằng `claude auth login`; hệ thống sẽ tự chạy tiếp.'].join('\n'),
+      this.d.engineAlerts,
+    );
+  }
+
+  async onLoginExpiring(expiresAt: Date): Promise<void> {
+    const now = this.now();
+    const days = Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / 86_400_000));
+    await this.sendOnce(
+      `login_expiry:${now.toISOString().slice(0, 10)}`,
+      [`🕑 Phiên đăng nhập Claude sẽ hết hạn lúc ${formatLocal(expiresAt, this.d.timezone)} (${this.d.timezone}), còn khoảng ${days} ngày.`, 'Hãy đăng nhập lại trước thời điểm này (`claude auth login`) để các job không bị dừng.'].join('\n'),
+      this.d.engineAlerts,
+    );
+  }
+
+  async onProbeFailed(error: string): Promise<void> {
+    await this.sendOnce(
+      `auth_probe_failed:${this.now().toISOString().slice(0, 10)}`,
+      `⚠️ Không đọc được trạng thái đăng nhập Claude (\`claude auth status\`): ${this.d.redact(error).slice(0, 200)}. Kiểm tra đường dẫn CLI (CLAUDE_CLI_PATH).`,
       this.d.engineAlerts,
     );
   }

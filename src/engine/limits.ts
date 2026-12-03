@@ -14,6 +14,7 @@ export type ResetSource = 'epoch' | 'iso' | 'clock-text' | 'none';
 
 export type Classification =
   | { kind: 'none' }
+  | { kind: 'max_turns'; message: string }
   | { kind: 'other'; message: string }
   | { kind: 'auth_failed'; message: string }
   | { kind: 'rate_limited'; reason: RateLimitReason; message: string; resetAt?: Date; resetSource: ResetSource };
@@ -24,10 +25,17 @@ export interface RunOutput {
   stderr: string;
 }
 
-interface CliJson {
+/** Shape of `claude -p --output-format json` as observed on CLI 2.1.332 (fixtures/real-cli). */
+export interface CliJson {
   is_error?: boolean;
   result?: unknown;
-  subtype?: unknown;
+  subtype?: unknown; // 'success' | 'error_max_turns' | ... (note: 'success' even for "Not logged in")
+  terminal_reason?: unknown; // 'completed' | 'max_turns' | 'api_error' | ...
+  api_error_status?: unknown; // HTTP status of an API error, null otherwise
+  permission_denials?: Array<{ tool_name?: string }>;
+  total_cost_usd?: unknown;
+  num_turns?: unknown;
+  session_id?: unknown;
   error?: unknown;
 }
 
@@ -53,6 +61,11 @@ export function classifyEngineFailure(out: RunOutput, now: Date, assumeTimezone:
   const failed = out.exitCode !== 0 || json?.is_error === true;
   if (!failed) return { kind: 'none' };
 
+  // Structured signals first (observed on the real CLI): they are more reliable than message wording.
+  if (json?.subtype === 'error_max_turns' || json?.terminal_reason === 'max_turns') {
+    return { kind: 'max_turns', message: 'Claude đạt giới hạn số lượt (--max-turns) trước khi hoàn thành' };
+  }
+
   const parts: string[] = [out.stderr];
   if (json) {
     for (const v of [json.result, json.subtype, json.error]) if (typeof v === 'string') parts.push(v);
@@ -61,6 +74,13 @@ export function classifyEngineFailure(out: RunOutput, now: Date, assumeTimezone:
   }
   const text = parts.join('\n').trim();
   const message = text.replace(/\s+/g, ' ').slice(0, 400);
+
+  const status = typeof json?.api_error_status === 'number' ? json.api_error_status : undefined;
+  if (status === 429) {
+    const reset = extractResetTime(text, now, assumeTimezone);
+    return { kind: 'rate_limited', reason: 'http_429', message, resetAt: reset?.at, resetSource: reset?.source ?? 'none' };
+  }
+  if ((status === 401 || status === 403) && !CREDIT.test(text)) return { kind: 'auth_failed', message };
 
   if (CREDIT.test(text)) return { kind: 'rate_limited', reason: 'credit_balance', message, resetSource: 'none' };
   if (RATE.test(text)) {

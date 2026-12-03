@@ -25,7 +25,8 @@ const opts = (cliPath: string, mode: 'subscription_login' | 'subscription_token'
 describe('engine runner (fake CLI)', () => {
   it('builds argv as an array with configured flags', () => {
     const a = buildArgs(req(), flags);
-    expect(a).toEqual(['-p', '--output-format', 'json', '--allowedTools', 'Read', '--disallowedTools', 'Bash(git push*)', '--max-turns', '5', 'hi']);
+    expect(a).toEqual(['-p', '--output-format', 'json', '--no-session-persistence', '--allowedTools', 'Read', '--disallowedTools', 'Bash(git push*)', '--permission-mode', 'dontAsk', '--max-turns', '5', 'hi']);
+    expect(buildArgs(req({ permissionMode: 'acceptEdits' }), flags)).toContain('acceptEdits');
   });
 
   it('returns parsed result text on success', async () => {
