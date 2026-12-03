@@ -1,0 +1,11 @@
+# Checklist triển khai
+- [ ] Server: user không phải root, firewall chỉ 22/80/443
+- [ ] Docker + Node ≥ 22 cài; `claude --version` chạy
+- [ ] 3 deploy key đúng quyền; `git ls-remote` thành công cả 3
+- [ ] Claude đăng nhập xong và lệnh thử không tương tác thành công (ghi D-07)
+- [ ] `.env` điền đủ, quyền 600; `agent.config.yaml` hợp lệ
+- [ ] `docker compose up -d` chạy; `/healthz` ok
+- [ ] Webhook 2xx; replay không tạo job trùng
+- [ ] Job thử `dry_run` chạy hết luồng; sau đó mới bật PR thật
+- [ ] Tin Telegram thử vào group test
+- [ ] Backup/restore `data/agent.db` và `memory/` đã thử

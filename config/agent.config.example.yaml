@@ -1,0 +1,101 @@
+# Sao chép thành config/agent.config.yaml (không commit). Secret KHÔNG để ở đây – dùng .env.
+github:
+  repos:
+    be:     { url: "git@gh-be:think-mercenary/green-house-erp-be.git",     branch: main, access: read-only }
+    fe:     { url: "git@gh-fe:think-mercenary/green-house-erp-fe.git",     branch: main, access: read-only }
+    mobile: { url: "git@gh-mobile:think-mercenary/greenhouse-mobile.git",  base_branch: main, access: pr-only }
+  webhook_path: /webhooks/github
+  max_body_bytes: 1048576
+  pr:
+    dry_run: true                 # D-14: để true tới khi bạn bật PR thật
+    branch_prefix: "agent/"
+    labels: [agent-generated]
+    allowed_paths: ["apps/zalo-mini-app/**", "apps/mobile/**", "packages/shared/**"]
+
+claude:
+  auth_mode: subscription_login   # subscription_login | subscription_token | api_key  (xem docs/05, D-07)
+  cli_path: claude
+  max_concurrent_sessions: 1
+  timeouts_ms: { analyze: 600000, code: 1800000, diagnose: 900000, summarize: 300000 }
+  max_turns:   { analyze: 30, code: 80, diagnose: 40, summarize: 10 }
+  retry: { bad_output: 2, nonzero_exit: 1 }
+  rate_limit: { backoff_minutes: 30, max_jobs_per_day: 20 }
+
+workflow:
+  batch_window_seconds: 120       # gom các push liên tiếp
+  job_timeout_minutes: 90
+  lease_seconds: 120
+  platforms:
+    zalo:   { enabled: true,  path: apps/zalo-mini-app }
+    native: { enabled: false, path: apps/mobile }   # bật khi apps/mobile đã khởi tạo (D-10)
+
+# Đường dẫn → module (quy tắc xác định, chạy trước AI). Sửa khi cấu trúc repo đổi.
+module_map:
+  be:
+    "src/core/**": M01
+    "src/modules/products/**": M02
+    "src/modules/crm/**": M03
+    "src/modules/orders/**": M04
+    "src/modules/debts/**": M05
+    "src/modules/inventory/**": M06
+    "src/modules/packaging/**": M07
+    "src/modules/lab/**": M08
+    "src/modules/planning/**": M09
+    "src/modules/manufacturing/**": M10
+    "src/modules/purchasing/**": M11
+    "src/modules/reports/**": M12
+    "src/common/**": cross-cutting
+  fe:
+    "src/pages/auth/**": M01
+    "src/pages/system/**": M01
+    "src/pages/products/**": M02
+    "src/pages/crm/**": M03
+    "src/pages/orders/**": M04
+    "src/pages/dealer/**": cross-cutting
+    "src/pages/debts/**": M05
+    "src/pages/inventory/**": M06
+    "src/pages/lab/**": M08
+    "src/pages/planning/**": M09
+    "src/pages/manufacturing/**": M10
+    "src/pages/purchasing/**": M11
+    "src/pages/reports/**": M12
+# Chức năng chỉ có trên web (khớp review-docs/08): thay đổi ở đây mặc định không ảnh hưởng mobile
+web_only_hints: ["src/modules/reports/**", "src/pages/reports/**", "src/pages/system/**"]
+
+testing:
+  zalo:
+    commands:
+      - { name: "Zalo typecheck", run: "npm run typecheck", required: true }
+      - { name: "Zalo build",     run: "npm run build",     required: true }
+  contract_check: { enabled: true }
+  real_env:                       # dựng BE thật để test 'real'
+    mode: docker                  # docker | external | none
+    external_base_url: ""         # nếu có môi trường test sẵn
+  native:
+    android_build: { enabled: false, run: "" }
+    ios_build: { enabled: false, note: "Linux không build được iOS" }
+
+screenshots:
+  enabled: true
+  viewport: { width: 390, height: 844 }
+  environment_label: "Trình duyệt giả lập di động (không phải Zalo/thiết bị thật)"
+  routes: []                      # M7: danh sách route theo module cần chụp
+
+memory:
+  dir: ./memory
+  retrieval: { max_notes: 8, max_chars: 12000, prefer_status: confirmed }
+
+telegram:
+  enabled: true
+  send_screenshots: true
+  send_failure_alerts: true
+  max_message_chars: 3800
+
+logging:
+  level: info
+  dir: ./data/logs
+  retention_days: 30
+
+workspace:
+  root: ./data/workspaces
+  reports_dir: ./data/reports

@@ -1,0 +1,35 @@
+# greenhouse-mobile-agent-claude
+
+Thư mục "vibe code": mọi thứ Claude Code cần để **xây dựng và vận hành** *GreenHouse Mobile Development Coding Agent* – dịch vụ tự theo dõi thay đổi của GreenHouse ERP Web (BE + FE, nhánh `main`) và đồng bộ sang repo mobile `greenhouse-mobile` (Zalo Mini App + React Native), kèm test, ảnh giao diện, PR và báo cáo Telegram.
+
+> Đây là **bộ khung + đặc tả + chỉ dẫn**, chưa có mã dịch vụ. Mã được sinh dần qua các milestone M0…M8 khi bạn chạy Claude Code.
+
+## Bắt đầu
+```bash
+cd greenhouse-mobile-agent-claude
+git init && git add -A && git commit -m "Initial scaffold"
+claude                      # mở Claude Code tại đây
+# rồi dán nội dung trong BOOTSTRAP_PROMPT.md
+```
+
+## Bản đồ thư mục
+| Thư mục / file | Dùng để |
+|---|---|
+| `CLAUDE.md` | Chỉ dẫn trung tâm cho Claude Code khi build |
+| `BOOTSTRAP_PROMPT.md` | Prompt đầu tiên để dán |
+| `docs/` | Đặc tả: brief, tính năng, kiến trúc, dữ liệu, engine, an toàn, test/báo cáo, milestone, triển khai, quyết định, tiến độ |
+| `.claude/` | Lệnh, subagent chỉ-đọc, skill **cho việc build** |
+| `runtime/` | Tài sản nạp vào workspace mobile **khi chạy job** (CLAUDE.mobile.md, agents, skills, prompts) |
+| `schemas/`, `fixtures/` | Hợp đồng dữ liệu giữa các bước + dữ liệu mẫu giả lập (đã validate) |
+| `memory/` | Kho kiến thức dự án (Markdown, có git, có trạng thái xác nhận) |
+| `config/` | Cấu hình mẫu (`agent.config.example.yaml`) |
+| `checklists/` | Checklist code, test, bảo mật, triển khai, nghiệm thu |
+| `scripts/` | Script tiện ích (validate fixtures) |
+
+## Điểm cần bạn quyết định trước khi chạy thật
+Xem `docs/DECISIONS.md`. Quan trọng nhất: **dùng Claude Pro để chạy tự động 24/7 trên server có phù hợp điều khoản và giới hạn không** (D-07) – chưa được xác minh, cần bạn kiểm tra chính sách Anthropic hiện hành.
+
+## Kiểm tra bộ khung
+```bash
+python3 scripts/validate_fixtures.py   # cần: pip install jsonschema pyyaml
+```

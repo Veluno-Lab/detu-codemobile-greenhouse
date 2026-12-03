@@ -1,0 +1,12 @@
+# Checklist bảo mật
+- [ ] Webhook: HMAC SHA-256, so sánh hằng thời gian, raw body, giới hạn kích thước
+- [ ] Chỉ nhận `refs/heads/main`; dedupe theo delivery id và (repo, sha)
+- [ ] Deploy key riêng từng repo; BE/FE không có quyền ghi
+- [ ] Chặn push ngoài `agent/*`; không force; không xóa nhánh
+- [ ] Kiểm tra diff ⊂ allowed_paths trước PR
+- [ ] Quét secret trên diff + báo cáo + log
+- [ ] `.env` quyền 600, không commit; `.env*` bị deny đọc trong settings Claude
+- [ ] Spawn `claude` bằng mảng đối số, không qua shell; có timeout; kill cả cây tiến trình
+- [ ] Diff/commit message bọc là dữ liệu trong prompt
+- [ ] Token Telegram/GitHub/Claude không xuất hiện trong log, báo cáo, ảnh
+- [ ] Có `agent pause` và file cờ `data/PAUSE`

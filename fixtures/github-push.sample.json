@@ -1,0 +1,22 @@
+{
+  "_fixture": "FICTIONAL sample for tests. SHAs, names and messages are invented; not a real GitHub delivery.",
+  "ref": "refs/heads/main",
+  "before": "1111111111111111111111111111111111111111",
+  "after": "2222222222222222222222222222222222222222",
+  "repository": { "full_name": "think-mercenary/green-house-erp-be", "default_branch": "main" },
+  "pusher": { "name": "example-dev" },
+  "head_commit": {
+    "id": "2222222222222222222222222222222222222222",
+    "message": "Add optional deliveryNote to order DTO",
+    "timestamp": "2026-12-03T09:00:00+07:00"
+  },
+  "commits": [
+    {
+      "id": "2222222222222222222222222222222222222222",
+      "message": "Add optional deliveryNote to order DTO",
+      "added": [],
+      "modified": ["src/modules/orders/dto/create-order.dto.ts", "src/modules/orders/order.schema.ts"],
+      "removed": []
+    }
+  ]
+}

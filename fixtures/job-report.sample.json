@@ -1,0 +1,35 @@
+{
+  "job_id": 1,
+  "status": "PARTIAL_SUCCESS",
+  "engine_mode": "mock",
+  "trigger": { "repos": ["be"], "shas": ["2222222222222222222222222222222222222222"] },
+  "timing": { "detected_at": "2026-12-03T02:00:05Z", "finished_at": "2026-12-03T02:14:40Z" },
+  "business_changes": [
+    { "module": "Quản lý đơn hàng (FICTIONAL)", "before": "Đơn hàng không có ghi chú giao hàng", "after": "Đơn hàng có thể kèm ghi chú giao hàng tùy chọn" }
+  ],
+  "mobile_results": {
+    "zalo": { "updated_modules": ["M04"], "summary": "Thêm ô ghi chú vào form tạo đơn và hiển thị ở chi tiết đơn" },
+    "native": { "updated_modules": [], "summary": "Chưa khởi tạo apps/mobile" },
+    "unchanged": ["M05 Công nợ"],
+    "not_done": ["Hiển thị ghi chú cho nhân sự giao hàng (cần xác nhận nghiệp vụ)"]
+  },
+  "tests": [
+    { "name": "Zalo typecheck", "kind": "mock", "result": "pass", "note": "FICTIONAL fixture" },
+    { "name": "Zalo build", "kind": "mock", "result": "pass" },
+    { "name": "Contract check vs BE", "kind": "not_run", "result": "blocked", "note": "Không dựng được BE test" },
+    { "name": "Build iOS", "kind": "not_run", "result": "not_run", "note": "Linux không build được iOS" }
+  ],
+  "manual_tests": [
+    {
+      "feature": "Tạo đơn với ghi chú giao hàng",
+      "steps": ["Đăng nhập Mini App bằng tài khoản đại lý thử", "Thêm sản phẩm vào giỏ", "Nhập ghi chú ở bước tạo đơn", "Gửi đơn và mở chi tiết đơn"],
+      "expected": "Ghi chú hiển thị đúng ở chi tiết đơn",
+      "reason": "Cần Zalo thật và tài khoản thật"
+    }
+  ],
+  "ui_changes": [
+    { "module": "M04", "platform": "zalo", "before": "screens/m04-create-before.png", "after": "screens/m04-create-after.png", "environment": "Trình duyệt giả lập di động 390x844 (không phải Zalo/thiết bị thật)" }
+  ],
+  "open_issues": ["Cần xác nhận nhân sự có xem ghi chú không"],
+  "pr_url": null
+}

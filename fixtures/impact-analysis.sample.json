@@ -1,0 +1,38 @@
+{
+  "job_id": 1,
+  "range": {
+    "be": { "base": "1111111111111111111111111111111111111111", "head": "2222222222222222222222222222222222222222" },
+    "fe": { "base": null, "head": null }
+  },
+  "summary": "FICTIONAL fixture: BE adds an optional free-text delivery note to orders.",
+  "mobile_change_required": true,
+  "changes": [
+    { "file": "src/modules/orders/dto/create-order.dto.ts", "module": "M04", "kind": "api-contract", "description": "New optional string field deliveryNote on create order request" },
+    { "file": "src/modules/orders/order.schema.ts", "module": "M04", "kind": "db-schema", "description": "New optional deliveryNote on order document" }
+  ],
+  "impacts": [
+    {
+      "module": "M04",
+      "web_change": "Optional deliveryNote on order create/read",
+      "mobile_impact": "yes",
+      "platforms": ["zalo"],
+      "action": "Add optional note input to create-order form and show it on order detail",
+      "scenario_ids": ["order-flow"],
+      "ui_change": true,
+      "confidence": "inferred",
+      "evidence": ["web-be: src/modules/orders/dto/create-order.dto.ts", "mobile: apps/zalo-mini-app/src/pages/dealer (order create/detail pages)"]
+    },
+    {
+      "module": "M04",
+      "web_change": "Same field on order document",
+      "mobile_impact": "no",
+      "platforms": [],
+      "action": "None: database storage detail, not exposed separately",
+      "confidence": "inferred",
+      "evidence": ["web-be: src/modules/orders/order.schema.ts"]
+    }
+  ],
+  "needs_human": [
+    { "question": "Should staff roles also see the note on the delivery screen?", "reason": "Requirement is not stated in the diff" }
+  ]
+}

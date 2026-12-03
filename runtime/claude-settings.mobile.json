@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Read", "Glob", "Grep", "Edit", "Write",
+      "Bash(npm ci)", "Bash(npm install)", "Bash(npm run typecheck*)", "Bash(npm run build*)", "Bash(npm test*)",
+      "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git add *)", "Bash(git commit *)"
+    ],
+    "deny": [
+      "Read(./.env)", "Read(./**/.env)", "Read(./**/.env.local)", "Read(./**/.env.production)",
+      "Edit(./**/.env)", "Edit(./**/.env.local)", "Edit(./**/.env.production)",
+      "Bash(git push*)", "Bash(git remote*)", "Bash(git checkout*)", "Bash(git branch*)", "Bash(git reset*)",
+      "Bash(curl*)", "Bash(wget*)", "Bash(ssh*)", "Bash(sudo*)", "Bash(rm -rf*)",
+      "Edit(../web-be/**)", "Edit(../web-fe/**)", "Write(../web-be/**)", "Write(../web-fe/**)"
+    ]
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "job-report.schema.json",
+  "title": "Job report (input of the Telegram reporter)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "status",
+    "engine_mode",
+    "trigger",
+    "timing",
+    "business_changes",
+    "mobile_results",
+    "tests",
+    "manual_tests",
+    "ui_changes",
+    "open_issues"
+  ],
+  "properties": {
+    "job_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "SUCCESS",
+        "PARTIAL_SUCCESS",
+        "FAILED",
+        "NO_MOBILE_CHANGE"
+      ]
+    },
+    "engine_mode": {
+      "enum": [
+        "claude",
+        "mock"
+      ]
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "repos",
+        "shas"
+      ],
+      "properties": {
+        "repos": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "be",
+              "fe"
+            ]
+          },
+          "minItems": 1
+        },
+        "shas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{7,40}$"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "timing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detected_at",
+        "finished_at"
+      ],
+      "properties": {
+        "detected_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "business_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "mobile_results": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zalo",
+        "native",
+        "unchanged",
+        "not_done"
+      ],
+      "properties": {
+        "zalo": {
+          "$ref": "#/$defs/platformResult"
+        },
+        "native": {
+          "$ref": "#/$defs/platformResult"
+        },
+        "unchanged": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_done": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind",
+          "result"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "real",
+              "mock",
+              "simulated",
+              "not_run"
+            ]
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "fail",
+              "skipped",
+              "blocked",
+              "not_run"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "manual_tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "feature",
+          "steps",
+          "expected",
+          "reason"
+        ],
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "expected": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ui_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "module",
+          "platform",
+          "before",
+          "after",
+          "environment"
+        ],
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "zalo",
+              "native"
+            ]
+          },
+          "before": {
+            "type": "string"
+          },
+          "after": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "open_issues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pr_url": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "$defs": {
+    "platformResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "updated_modules",
+        "summary"
+      ],
+      "properties": {
+        "updated_modules": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

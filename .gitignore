@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+config/agent.config.yaml
+*.pem
+id_*
+.DS_Store
+coverage/

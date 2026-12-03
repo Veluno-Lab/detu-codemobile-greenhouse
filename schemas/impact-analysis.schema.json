@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "impact-analysis.schema.json",
+  "title": "Impact Analysis (output of change-analyzer)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id", "range", "summary", "changes", "impacts", "needs_human", "mobile_change_required"],
+  "properties": {
+    "job_id": { "type": "integer", "minimum": 1 },
+    "range": {
+      "type": "object", "additionalProperties": false,
+      "required": ["be", "fe"],
+      "properties": {
+        "be": { "$ref": "#/$defs/shaRange" },
+        "fe": { "$ref": "#/$defs/shaRange" }
+      }
+    },
+    "summary": { "type": "string", "minLength": 1 },
+    "mobile_change_required": { "type": "boolean" },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["file", "module", "kind", "description"],
+        "properties": {
+          "file": { "type": "string" },
+          "module": { "$ref": "#/$defs/module" },
+          "kind": { "enum": ["api-contract", "db-schema", "auth", "business-rule", "ui", "infra", "docs", "test", "other"] },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "impacts": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["module", "web_change", "mobile_impact", "platforms", "action", "confidence", "evidence"],
+        "properties": {
+          "module": { "$ref": "#/$defs/module" },
+          "web_change": { "type": "string" },
+          "mobile_impact": { "enum": ["yes", "no", "unsure"] },
+          "platforms": { "type": "array", "items": { "enum": ["zalo", "native"] }, "uniqueItems": true },
+          "action": { "type": "string" },
+          "scenario_ids": { "type": "array", "items": { "type": "string" } },
+          "ui_change": { "type": "boolean" },
+          "confidence": { "enum": ["confirmed", "inferred", "needs-human"] },
+          "evidence": { "type": "array", "items": { "type": "string" } }
+        },
+        "allOf": [
+          { "if": { "properties": { "mobile_impact": { "const": "yes" } } },
+            "then": { "properties": { "platforms": { "minItems": 1 }, "evidence": { "minItems": 1 } } } }
+        ]
+      }
+    },
+    "needs_human": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["question", "reason"],
+        "properties": { "question": { "type": "string" }, "reason": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "shaRange": {
+      "type": "object", "additionalProperties": false,
+      "required": ["base", "head"],
+      "properties": {
+        "base": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "head": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
+    "module": { "type": "string", "pattern": "^(M(0[1-9]|1[0-2])|unknown|cross-cutting)$" }
+  }
+}
