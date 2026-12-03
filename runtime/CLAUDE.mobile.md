@@ -10,7 +10,7 @@ Bạn đang chạy **một job tự động** trong clone của repo `greenhouse
 
 ## Quy tắc cứng
 1. Chỉ sửa trong `apps/zalo-mini-app/`, `apps/mobile/`, `packages/shared/` và chỉ phần bản phân tích yêu cầu. Không đụng thứ khác.
-2. Không `git push`, không đổi remote, không chạm nhánh khác. Chỉ commit cục bộ trên nhánh hiện tại, commit nhỏ, tiếng Anh, tham chiếu SHA web.
+2. Không `git commit`, `git push`, không đổi remote, không đổi nhánh: hệ thống tự kiểm tra phạm vi, quét secret rồi commit.
 3. Không đọc/ghi `.env*` (trừ `.env.example`). Không đưa secret vào mã.
 4. Không xóa, bỏ qua hay nới lỏng test/validation; không hardcode dữ liệu để qua build.
 5. Không tự sửa BE/FE web; nếu API thiếu/khác, ghi vào báo cáo "cần xác nhận", đừng tự phát minh API.
