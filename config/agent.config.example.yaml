@@ -46,6 +46,8 @@ module_map:
     "src/modules/purchasing/**": M11
     "src/modules/reports/**": M12
     "src/common/**": cross-cutting
+    "src/config/**": cross-cutting
+    "src/seed/**": cross-cutting
   fe:
     "src/pages/auth/**": M01
     "src/pages/system/**": M01
@@ -60,6 +62,9 @@ module_map:
     "src/pages/manufacturing/**": M10
     "src/pages/purchasing/**": M11
     "src/pages/reports/**": M12
+    "src/lib/**": cross-cutting          # status.ts / format.ts: mini app mirrors these
+    "src/api/**": cross-cutting
+    "src/components/**": cross-cutting
 # Chức năng chỉ có trên web (khớp review-docs/08): thay đổi ở đây mặc định không ảnh hưởng mobile
 web_only_hints: ["src/modules/reports/**", "src/pages/reports/**", "src/pages/system/**"]
 

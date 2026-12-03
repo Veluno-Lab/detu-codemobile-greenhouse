@@ -8,6 +8,9 @@ import { EngineAlerts } from './engine/alerts.js';
 import { EngineState } from './engine/state.js';
 import { LogNotifier, TelegramNotifier, type Notifier } from './notify/telegram.js';
 import { JobQueue } from './queue/queue.js';
+import { RepoHeads } from './queue/repo-heads.js';
+import { createGit, type GitRunner } from './workspace/git.js';
+import { WorkspaceManager } from './workspace/manager.js';
 
 export interface App {
   config: AgentConfig;
@@ -19,6 +22,9 @@ export interface App {
   queue: JobQueue;
   notifier: Notifier;
   alerts: EngineAlerts;
+  git: GitRunner;
+  heads: RepoHeads;
+  workspace: WorkspaceManager;
   problems: string[];
   dataDir: string;
 }
@@ -48,5 +54,12 @@ export function bootstrap(env: NodeJS.ProcessEnv = process.env): App {
     engineAlerts: config.telegram.send_engine_alerts,
     failureAlerts: config.telegram.send_failure_alerts,
   });
-  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, problems, dataDir };
+  const git = createGit(redact);
+  const heads = new RepoHeads(db);
+  const workspace = new WorkspaceManager({
+    root: env.DATA_DIR ? join(dataDir, 'workspaces') : config.workspace.root,
+    repos: config.github.repos,
+    git, heads, logger,
+  });
+  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, git, heads, workspace, problems, dataDir };
 }

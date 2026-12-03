@@ -29,11 +29,12 @@ claude                      # mở Claude Code tại đây
 ## Phát triển
 ```bash
 npm install
-npm run typecheck && npm test      # 57 test
+npm run typecheck && npm test      # 106 test
 cp .env.example .env && cp config/agent.config.example.yaml config/agent.config.yaml   # rồi điền
 npm run agent -- config check
 npm run dev                         # webhook server (cổng 8787)
 npm run agent -- status | jobs | pause | resume | test-telegram
+npm run agent -- diff be           # chỉ đọc: phân loại thay đổi mới nhất của repo BE (hoặc fe)
 ```
 Cần Node ≥ 22.13 (dùng `node:sqlite` có sẵn). Trạng thái từng milestone: `docs/PROGRESS.md`.
 

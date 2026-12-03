@@ -1,6 +1,10 @@
 import { ConfigError, describeConfig } from '../config/load.js';
 import { bootstrap } from '../bootstrap.js';
 import { formatLocal } from '../engine/limits.js';
+import { buildClassifyConfig, classifyFiles, renderFileClassification, summarize } from '../analysis/classify.js';
+import { changedFiles, commitLog } from '../analysis/diff.js';
+import { prescreen } from '../analysis/prescreen.js';
+import { EMPTY_TREE } from '../workspace/git.js';
 
 const USAGE = `agent <command>
   status            trạng thái hàng đợi + engine
@@ -10,6 +14,7 @@ const USAGE = `agent <command>
   pause | resume    tạm dừng / chạy tiếp toàn bộ job (resume cũng gỡ tạm dừng do Claude hết hạn mức/đăng nhập)
   config check      kiểm tra cấu hình và secret (không in giá trị secret)
   config show       in cấu hình (che secret)
+  diff <be|fe> [base] [head]  (chỉ đọc) fetch repo web, phân loại thay đổi theo module/loại, in kết quả
   test-telegram     gửi một tin thử vào group`;
 
 async function run(argv: string[]): Promise<number> {
@@ -51,6 +56,18 @@ async function run(argv: string[]): Promise<number> {
       if (app.problems.length) { app.problems.forEach((p) => console.error(`- ${p}`)); return 1; }
       console.log('cấu hình hợp lệ');
       return 0;
+    case 'diff': {
+      if (arg !== 'be' && arg !== 'fe') { console.error('dùng: agent diff <be|fe> [base] [head]'); return 2; }
+      const cache = await app.workspace.syncCache(arg);
+      const head = argv[3] ?? (await app.git(['rev-parse', `refs/heads/${app.config.github.repos[arg].branch}`], { gitDir: cache })).trim();
+      const base = argv[2] ?? (await app.workspace.resolveBase(arg, cache, head, null)).base;
+      const files = classifyFiles(arg, await changedFiles(app.git, cache, base ?? EMPTY_TREE, head), buildClassifyConfig(app.config.module_map, app.config.web_only_hints));
+      console.log(`# ${arg} ${base?.slice(0, 7) ?? '(root)'}..${head.slice(0, 7)}`);
+      if (base) for (const c of await commitLog(app.git, cache, base, head, 10)) console.log(`commit ${c.sha.slice(0, 7)} ${c.subject}`);
+      console.log(renderFileClassification(files));
+      console.log(JSON.stringify({ summary: summarize(files), prescreen: prescreen(files) }, null, 2));
+      return 0;
+    }
     case 'test-telegram':
       await app.notifier.send('✅ Tin thử từ GreenHouse Mobile Agent.');
       console.log('đã gửi (hoặc đã log nếu Telegram tắt)');

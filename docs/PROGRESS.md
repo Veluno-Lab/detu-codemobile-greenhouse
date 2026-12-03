@@ -3,14 +3,14 @@
 Ngày cập nhật cuối: 2026-12-03
 
 ## Trạng thái hiện tại
-M0 xong một phần, **M1 và M2 xong**, cộng phần engine cần cho yêu cầu "báo Telegram khi Claude hết hạn mức" (một phần của M4/M11). Milestone tiếp theo: **M3** (workspace + diff + phân loại).
+M0 xong một phần, **M1, M2, M3 xong**, cộng phần engine cần cho yêu cầu "báo Telegram khi Claude hết hạn mức" (một phần của M4/M11). Milestone tiếp theo: **M4** (change-analyzer với Claude: prompt, validate schema, retry, chế độ mock) - cần `claude` CLI thật để nghiệm thu.
 
 | Milestone | Trạng thái | Ghi chú |
 |---|---|---|
 | M0 Spike môi trường | xong một phần | Xem mục M0 bên dưới |
 | M1 Khung dịch vụ | **xong** | config+validate, logger che secret, SQLite migration, CLI `agent` |
 | M2 Webhook + hàng đợi | **xong** | HMAC, lọc ref, dedupe, batch, lease/khôi phục, healthz |
-| M3 Workspace + diff | chưa làm | |
+| M3 Workspace + diff | **xong** | Cache bare + checkout theo SHA, nhánh `agent/<job>-sync-<sha>`, diff/numstat, phân loại module+loại bằng quy tắc, shortcut không-AI cho docs/test/web-only, khóa workspace, `repo_heads` (base thật), lệnh `agent diff` |
 | M4 Engine + Analyzer | một phần | Đã có: runner spawn CLI (timeout, env allow-list), phân loại hết hạn mức/đăng nhập, cảnh báo Telegram. Chưa có: change-analyzer, validate schema đầu ra, chế độ mock, thử với CLI thật |
 | M5 Memory | chưa làm | |
 | M6 Coding Zalo + PR | chưa làm | |
@@ -29,10 +29,12 @@ M0 xong một phần, **M1 và M2 xong**, cộng phần engine cần cho yêu c�
 | Repo đích dịch vụ `Veluno-Lab/detu-codemobile-greenhouse` | Truy cập SSH OK, repo rỗng |
 
 ## Đã chạy thật / chưa chạy thật
-- Chạy thật: kiểm tra môi trường M0; **57 test vitest** (`npm test`); smoke test server thật bằng webhook có chữ ký HMAC thật (payload giả lập): 401 khi sai chữ ký, vào hàng đợi khi đúng, gửi lại không tạo job trùng, log không chứa secret.
+- Chạy thật: kiểm tra môi trường M0; **106 test vitest** (`npm test`); smoke test server thật bằng webhook có chữ ký HMAC thật (payload giả lập): 401 khi sai chữ ký, vào hàng đợi khi đúng, gửi lại không tạo job trùng, log không chứa secret.
+- **M3 chạy thật, chỉ đọc, trên repo BE/FE thật** (`agent diff be|fe`): fetch về cache, lấy commit gần nhất và khoảng 6 commit; phân loại hợp lý (vd. commit "Đơn hàng: trạng thái rút gọn cho đại lý…" → M04/M01/M11, api-contract + db-schema + business-rule; FE: 11 tệp UI). Lần chạy này lộ ra `src/lib/**` chưa có module → đã bổ sung vào cấu hình mẫu. Không ghi gì vào repo web.
+- **M3 test trên repo git tạm** (nội dung bịa): checkout theo SHA, base theo `last_synced` > webhook `before` > parent, force-push → merge-base, SHA độc hại bị chặn trước khi gọi git, khóa workspace (kể cả chủ khóa đã chết), cleanup không ra khỏi `<root>/jobs`, ghi `step_runs`.
 - Chạy bằng **CLI giả** (script `fake claude`, chứng minh xử lý tiến trình chứ không phải hành vi CLI thật): timeout kill cả nhóm tiến trình, spawn lỗi, thông điệp hết hạn mức → `EngineUnavailableError`.
 - Mô phỏng bằng đồng hồ giả + notifier giả (`test/limit-alert-flow.test.ts`): toàn bộ vòng hết hạn mức → cảnh báo → tạm dừng → tới giờ reset chạy lại → báo hoạt động trở lại; không spam; gửi Telegram lỗi thì cảnh báo lại được lần sau.
-- **CHƯA chạy thật**: gửi tin Telegram thật; `claude` CLI thật; thông điệp hết hạn mức thật của Claude Pro (mẫu nhận diện là heuristic); Docker; GitHub webhook thật.
+- **CHƯA chạy thật**: clone/đẩy nhánh mobile thật (workspace mobile mới chỉ clone từ repo git tạm); gửi tin Telegram thật; `claude` CLI thật; thông điệp hết hạn mức thật của Claude Pro (mẫu nhận diện là heuristic); Docker; GitHub webhook thật.
 - Chỉ viết tài liệu: toàn bộ thư mục này.
 
 ## Bị chặn

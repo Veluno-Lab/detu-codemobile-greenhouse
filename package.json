@@ -4,8 +4,12 @@
   "private": true,
   "description": "GreenHouse Mobile Development Coding Agent – watches Web repos and syncs mobile via Claude Code",
   "type": "module",
-  "engines": { "node": ">=22.13" },
-  "bin": { "agent": "dist/cli/index.js" },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "agent": "dist/cli/index.js"
+  },
   "scripts": {
     "dev": "tsx src/main.ts",
     "agent": "tsx src/cli/index.ts",
@@ -16,6 +20,8 @@
     "validate:fixtures": "python3 scripts/validate_fixtures.py"
   },
   "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "fastify": "^5.0.0",
     "yaml": "^2.5.0",
     "zod": "^3.23.8"

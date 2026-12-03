@@ -64,6 +64,10 @@ const MIGRATIONS: string[] = [
   -- Alert de-duplication: one row per alert key that was already sent
   CREATE TABLE notifications_sent (key TEXT PRIMARY KEY, sent_at TEXT NOT NULL);
   `,
+  `
+  -- Last web commit per repo whose changes were fully synced to mobile: the true base of the next diff
+  CREATE TABLE repo_heads (repo TEXT PRIMARY KEY, sha TEXT NOT NULL, job_id INTEGER, updated_at TEXT NOT NULL);
+  `,
 ];
 
 // Loaded through require so bundlers/test runners that do not know the `node:sqlite` builtin (vite 5) leave it alone.
