@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -39,4 +39,30 @@ describe('config', () => {
     expect(out).not.toContain('SECRETSECRET');
     expect(out).toContain('"telegramBotToken":true');
   });
+});
+
+describe('platform toggles', () => {
+  const write = (extra: string) => {
+    const d = mkdtempSync(join(tmpdir(), 'cfg-'));
+    const p = join(d, 'c.yaml');
+    const base = readFileSync('config/agent.config.example.yaml', 'utf8');
+    writeFileSync(p, base.replace(/workflow:\n/, `workflow:\n${extra}\n`));
+    return p;
+  };
+  it('native is off by default, zalo is on', () => {
+    const { config } = loadConfig(EXAMPLE, {});
+    expect(config.workflow.platforms.zalo.enabled).toBe(true);
+    expect(config.workflow.platforms.native.enabled).toBe(false);
+  });
+  it('zalo cannot be switched off (it is mandatory)', () => {
+    const p = join(mkdtempSync(join(tmpdir(), 'cfg-')), 'c.yaml');
+    writeFileSync(p, readFileSync(EXAMPLE, 'utf8').replace('zalo:   { enabled: true,', 'zalo:   { enabled: false,'));
+    expect(() => loadConfig(p, {})).toThrow(/Zalo Mini App là bắt buộc/);
+  });
+  it('native can be switched on', () => {
+    const p = join(mkdtempSync(join(tmpdir(), 'cfg-')), 'c.yaml');
+    writeFileSync(p, readFileSync(EXAMPLE, 'utf8').replace('native: { enabled: false,', 'native: { enabled: true,'));
+    expect(loadConfig(p, {}).config.workflow.platforms.native.enabled).toBe(true);
+  });
+  void write;
 });

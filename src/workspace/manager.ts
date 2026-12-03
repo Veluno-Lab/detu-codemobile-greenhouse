@@ -150,6 +150,20 @@ export class WorkspaceManager {
     return out;
   }
 
+  /** Fresh read-only checkouts of the tracked branch heads (memory bootstrap, no job needed). */
+  async checkoutHeads(dest: string): Promise<{ be: string; fe: string; mobile: string }> {
+    const root = resolve(dest);
+    await rm(root, { recursive: true, force: true });
+    await mkdir(root, { recursive: true });
+    const out = { be: join(root, 'web-be'), fe: join(root, 'web-fe'), mobile: join(root, 'mobile') };
+    for (const key of ['be', 'fe', 'mobile'] as const) {
+      const spec = this.d.repos[key];
+      const cache = await this.syncCache(key);
+      await this.d.git(['clone', '--branch', key === 'mobile' ? (spec.base_branch ?? spec.branch) : spec.branch, '--', cache, out[key]]);
+    }
+    return out;
+  }
+
   /** Remove a job directory. Refuses anything outside <root>/jobs. */
   async cleanup(jobId: number): Promise<void> {
     const dir = this.jobDir(jobId);

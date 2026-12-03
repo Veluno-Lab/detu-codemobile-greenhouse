@@ -11,6 +11,8 @@ import { LogNotifier, TelegramNotifier, type Notifier } from './notify/telegram.
 import { JobQueue } from './queue/queue.js';
 import { RepoHeads } from './queue/repo-heads.js';
 import { createGit, type GitRunner } from './workspace/git.js';
+import { MemoryStore } from './memory/store.js';
+import { Lessons } from './memory/lessons.js';
 import { WorkspaceManager } from './workspace/manager.js';
 
 export interface App {
@@ -26,6 +28,8 @@ export interface App {
   git: GitRunner;
   heads: RepoHeads;
   workspace: WorkspaceManager;
+  memory: MemoryStore;
+  lessons: Lessons;
   runtimeDir: string;
   schemaDir: string;
   problems: string[];
@@ -64,7 +68,9 @@ export function bootstrap(env: NodeJS.ProcessEnv = process.env): App {
     repos: config.github.repos,
     git, heads, logger,
   });
+  const memory = new MemoryStore({ dir: env.DATA_DIR ? join(dataDir, 'memory') : config.memory.dir, seedDir: config.memory.seed_dir, git, redact });
+  const lessons = new Lessons(db);
   const runtimeDir = fileURLToPath(new URL('../runtime', import.meta.url));
   const schemaDir = fileURLToPath(new URL('../schemas', import.meta.url));
-  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, git, heads, workspace, runtimeDir, schemaDir, problems, dataDir };
+  return { config, secrets, redact, logger, db, state, queue, notifier, alerts, git, heads, workspace, memory, lessons, runtimeDir, schemaDir, problems, dataDir };
 }

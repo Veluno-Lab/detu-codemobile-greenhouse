@@ -30,8 +30,11 @@ workflow:
   job_timeout_minutes: 90
   lease_seconds: 120
   platforms:
+    # BẮT BUỘC: Zalo Mini App luôn được code (web nên test local dễ, không cần build/giả lập). Đặt false sẽ báo lỗi cấu hình.
     zalo:   { enabled: true,  path: apps/zalo-mini-app }
-    native: { enabled: false, path: apps/mobile }   # bật khi apps/mobile đã khởi tạo (D-10)
+    # TÙY CHỌN: có code cho React Native (Android/iOS) hay không. Bật khi apps/mobile đã khởi tạo (D-10);
+    # bật mà chưa có apps/mobile/package.json thì bước native được bỏ qua kèm ghi chú, không làm job lỗi.
+    native: { enabled: false, path: apps/mobile }
 
 # Đường dẫn → module (quy tắc xác định, chạy trước AI). Sửa khi cấu trúc repo đổi.
 module_map:
@@ -73,13 +76,13 @@ web_only_hints: ["src/modules/reports/**", "src/pages/reports/**", "src/pages/sy
 
 testing:
   zalo:
-    commands:
+    commands:                     # chạy không qua shell trong apps/zalo-mini-app
       - { name: "Zalo typecheck", run: "npm run typecheck", required: true }
       - { name: "Zalo build",     run: "npm run build",     required: true }
-  contract_check: { enabled: true }
-  real_env:                       # dựng BE thật để test 'real'
-    mode: docker                  # docker | external | none
-    external_base_url: ""         # nếu có môi trường test sẵn
+  contract_check: { enabled: true }   # đối chiếu endpoint Mini App gọi với route thật của BE ở SHA đích
+  real_env:
+    mode: none                    # none | external. (docker tự dựng BE+Mongo CHƯA hỗ trợ). external: trỏ tới môi trường test có sẵn
+    external_base_url: ""
   native:
     android_build: { enabled: false, run: "" }
     ios_build: { enabled: false, note: "Linux không build được iOS" }
@@ -88,10 +91,14 @@ screenshots:
   enabled: true
   viewport: { width: 390, height: 844 }
   environment_label: "Trình duyệt giả lập di động (không phải Zalo/thiết bị thật)"
-  routes: []                      # M7: danh sách route theo module cần chụp
+  # Chỉ chụp được các màn KHÔNG cần đăng nhập. Ví dụ: - { name: login, path: /login, module: M01 }
+  routes: []
+  dev_server: { command: "npx vite --host 127.0.0.1 --port {port} --strictPort", base_port: 3901, ready_timeout_seconds: 90 }  # chạy không qua shell; {port} được thay
+  change_threshold_pixels: 30     # ít hơn ngần này điểm ảnh khác nhau thì coi là "không đổi giao diện" (số tuyệt đối)
 
 memory:
-  dir: ./memory
+  dir: ./data/memory              # bộ nhớ sống (tự init git); ./memory trong repo chỉ là ghi chú hạt giống
+  seed_dir: ./memory
   retrieval: { max_notes: 8, max_chars: 12000, prefer_status: confirmed }
 
 telegram:
