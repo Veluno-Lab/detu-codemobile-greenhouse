@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+secrets
+.env
+.git
+test
+docs
+README.md
+CLAUDE.md
+!memory/**/*.md

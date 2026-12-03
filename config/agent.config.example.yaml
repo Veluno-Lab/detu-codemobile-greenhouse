@@ -1,10 +1,13 @@
 # Sao chép thành config/agent.config.yaml (không commit). Secret KHÔNG để ở đây – dùng .env.
 github:
   repos:
-    be:     { url: "git@gh-be:think-mercenary/green-house-erp-be.git",     branch: main, access: read-only }
-    fe:     { url: "git@gh-fe:think-mercenary/green-house-erp-fe.git",     branch: main, access: read-only }
-    mobile: { url: "git@gh-mobile:think-mercenary/greenhouse-mobile.git",  base_branch: main, access: pr-only }
+    be:     { url: "git@github.com:think-mercenary/green-house-erp-be.git",     branch: main, access: read-only }
+    fe:     { url: "git@github.com:think-mercenary/green-house-erp-fe.git",     branch: main, access: read-only }
+    mobile: { url: "git@github.com:think-mercenary/greenhouse-mobile.git",  base_branch: main, access: pr-only }
   webhook_path: /webhooks/github
+  poll:                           # chạy trên máy cá nhân: tự hỏi GitHub có commit mới không (không cần URL công khai / quyền admin repo)
+    enabled: false                # hoặc đặt AGENT_POLL=1
+    interval_seconds: 60
   max_body_bytes: 1048576
   pr:
     dry_run: true                 # D-14: để true tới khi bạn bật PR thật
@@ -25,7 +28,7 @@ claude:
   rate_limit: { backoff_minutes: 30, max_jobs_per_day: 20, assume_timezone: Asia/Ho_Chi_Minh }  # Claude hết hạn mức -> tạm dừng tới giờ reset + báo Telegram
 
 workflow:
-  worker_enabled: false           # giữ false tới khi pipeline hoàn chỉnh (M6+)
+  worker_enabled: false           # false: chỉ nhận sự kiện và xếp hàng. true (hoặc AGENT_WORKER=1): tự xử lý job
   batch_window_seconds: 120       # gom các push liên tiếp
   job_timeout_minutes: 90
   lease_seconds: 120

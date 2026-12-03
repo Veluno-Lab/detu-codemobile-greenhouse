@@ -2,7 +2,7 @@
 
 Thư mục "vibe code": mọi thứ Claude Code cần để **xây dựng và vận hành** *GreenHouse Mobile Development Coding Agent* – dịch vụ tự theo dõi thay đổi của GreenHouse ERP Web (BE + FE, nhánh `main`) và đồng bộ sang repo mobile `greenhouse-mobile` (Zalo Mini App + React Native), kèm test, ảnh giao diện, PR và báo cáo Telegram.
 
-> Đây là **bộ khung + đặc tả + chỉ dẫn**, chưa có mã dịch vụ. Mã được sinh dần qua các milestone M0…M8 khi bạn chạy Claude Code.
+> Dịch vụ đã được code (M0–M8). **Muốn chạy trên máy của bạn: [docs/LOCAL_RUN.md](docs/LOCAL_RUN.md) hoặc chạy `./run.sh`.** Trạng thái và những gì chưa xác minh: [docs/PROGRESS.md](docs/PROGRESS.md), [docs/ACCEPTANCE_REPORT.md](docs/ACCEPTANCE_REPORT.md).
 
 ## Bắt đầu
 ```bash
@@ -29,7 +29,7 @@ claude                      # mở Claude Code tại đây
 ## Phát triển
 ```bash
 npm install
-npm run typecheck && npm test      # 138 test
+npm run typecheck && npm test      # 254 test
 cp .env.example .env && cp config/agent.config.example.yaml config/agent.config.yaml   # rồi điền
 npm run agent -- config check
 npm run dev                         # webhook server (cổng 8787)

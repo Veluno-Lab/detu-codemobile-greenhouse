@@ -14,6 +14,8 @@ export interface ScreenshotItem {
   path: string;
   status: 'changed' | 'unchanged' | 'error';
   comparison?: Comparison;
+  beforeFile?: string;
+  afterFile?: string;
   error?: string;
 }
 
@@ -70,7 +72,7 @@ export async function runScreenshots(i: ScreenshotInput): Promise<ScreenshotRun>
       const b = before.find((x) => x.name === r.name)!;
       if (!a.file || !b.file) return { name: r.name, path: r.path, status: 'error' as const, error: a.error ?? b.error ?? 'không chụp được' };
       const cmp = compareImages(b.file, a.file, i.outDir, r.name, sc.change_threshold_pixels);
-      return { name: r.name, path: r.path, status: cmp.changed ? ('changed' as const) : ('unchanged' as const), comparison: cmp };
+      return { name: r.name, path: r.path, status: cmp.changed ? ('changed' as const) : ('unchanged' as const), comparison: cmp, beforeFile: b.file, afterFile: a.file };
     });
     return { environment: env, items };
   } finally {

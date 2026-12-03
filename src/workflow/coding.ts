@@ -130,6 +130,8 @@ export interface GuardResult {
   deletedTests: string[]; // reverted
   secretHits: string[]; // blocks the commit entirely
   dependencyFilesChanged: string[];
+  generatedRestored: string[]; // build-generated files put back to HEAD (not a violation)
+  testsModified: string[]; // existing test files whose content changed: kept, but a human must review them
 }
 
 const TEST_PATH = /(^|\/)(test|tests|__tests__)\/|\.(spec|test)\.[cm]?[jt]sx?$/;
@@ -144,24 +146,28 @@ export async function guardAndCommit(o: {
   git: GitRunner;
   mobileDir: string;
   allowedPaths: string[];
+  generatedPaths?: string[];
   message: string;
   author: { name: string; email: string };
   redact?: Redactor;
 }): Promise<GuardResult> {
   const { git, mobileDir } = o;
   const allowed = o.allowedPaths.map(globToRegExp);
+  const generated = new Set(o.generatedPaths ?? []);
   const inScope = (p: string): boolean => allowed.some((re) => re.test(p)) && !ENV_FILE.test(p);
   const status = await git(['status', '--porcelain=v1', '-z', '--untracked-files=all'], { cwd: mobileDir });
   const changes = status.split('\0').filter(Boolean).map((l) => ({ code: l.slice(0, 2), path: l.slice(3) }));
 
-  const res: GuardResult = { committed: false, files: [], outOfScope: [], deletedTests: [], secretHits: [], dependencyFilesChanged: [] };
+  const res: GuardResult = { committed: false, files: [], outOfScope: [], deletedTests: [], secretHits: [], dependencyFilesChanged: [], testsModified: [], generatedRestored: [] };
   const keep: string[] = [];
   for (const ch of changes) {
     const deleted = ch.code.includes('D');
+    if (generated.has(ch.path)) { await revert(git, mobileDir, ch); res.generatedRestored.push(ch.path); continue; } // build output, not a code change
     if (!inScope(ch.path)) { res.outOfScope.push(ch.path); await revert(git, mobileDir, ch); continue; }
     if (deleted && TEST_PATH.test(ch.path)) { res.deletedTests.push(ch.path); await revert(git, mobileDir, ch); continue; }
     keep.push(ch.path);
     if (DEP_FILES.test(ch.path)) res.dependencyFilesChanged.push(ch.path);
+    if (TEST_PATH.test(ch.path) && ch.code !== '??' && !ch.code.includes('A')) res.testsModified.push(ch.path);
   }
   if (!keep.length) return res;
 

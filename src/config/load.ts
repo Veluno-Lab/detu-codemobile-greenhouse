@@ -42,6 +42,12 @@ export function loadConfig(configPath: string, env: NodeJS.ProcessEnv = process.
   // The CLI is often not on PATH for a service user (or lives in an IDE extension folder): allow an env override.
   const cliOverride = nonEmpty(env.CLAUDE_CLI_PATH);
   if (cliOverride) parsed.data.claude.cli_path = cliOverride;
+  // Operator switches that should not need a YAML edit (used by run.sh). "1"/"0" only; anything else is ignored.
+  const flag = (k: string): boolean | undefined => (env[k] === '1' ? true : env[k] === '0' ? false : undefined);
+  if (flag('AGENT_POLL') !== undefined) parsed.data.github.poll.enabled = flag('AGENT_POLL')!;
+  if (flag('AGENT_WORKER') !== undefined) parsed.data.workflow.worker_enabled = flag('AGENT_WORKER')!;
+  if (flag('AGENT_DRY_RUN') !== undefined) parsed.data.github.pr.dry_run = flag('AGENT_DRY_RUN')!;
+  if (flag('AGENT_TELEGRAM') !== undefined) parsed.data.telegram.enabled = flag('AGENT_TELEGRAM')!;
   return { config: parsed.data, secrets };
 }
 
@@ -52,8 +58,8 @@ function nonEmpty(v: string | undefined): string | undefined {
 /** Problems that prevent running the service for real. Empty array = ready. */
 export function validateRuntime(config: AgentConfig, secrets: Secrets): string[] {
   const problems: string[] = [];
-  if (!secrets.webhookSecret || secrets.webhookSecret === 'change-me-long-random') {
-    problems.push('GITHUB_WEBHOOK_SECRET chưa đặt (hoặc còn giá trị mẫu).');
+  if (!config.github.poll.enabled && (!secrets.webhookSecret || secrets.webhookSecret === 'change-me-long-random')) {
+    problems.push('GITHUB_WEBHOOK_SECRET chưa đặt (hoặc còn giá trị mẫu). Bật github.poll.enabled (AGENT_POLL=1) nếu không dùng webhook.');
   }
   if (config.telegram.enabled && (!secrets.telegramBotToken || !secrets.telegramChatId)) {
     problems.push('Telegram bật nhưng thiếu TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID.');

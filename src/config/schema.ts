@@ -11,6 +11,9 @@ export const configSchema = z.object({
   github: z.object({
     repos: z.object({ be: repo, fe: repo, mobile: repo }),
     webhook_path: z.string().startsWith('/').default('/webhooks/github'),
+    // Poll mode: ask GitHub (git ls-remote) for new commits on the tracked branch instead of waiting for a webhook.
+    // Needs no public URL and no admin rights on the web repos: the easy way to run on a laptop.
+    poll: z.object({ enabled: z.boolean().default(false), interval_seconds: z.number().int().min(15).default(60) }).default({}),
     max_body_bytes: z.number().int().positive().default(1_048_576),
     pr: z
       .object({
@@ -18,10 +21,12 @@ export const configSchema = z.object({
         branch_prefix: z.string().default('agent/'),
         labels: z.array(z.string()).default(['agent-generated']),
         draft: z.boolean().default(true), // PRs are opened as drafts; the agent never merges
+        // Files that the build regenerates (new hashes every run): restored to HEAD instead of being committed.
+        generated_paths: z.array(z.string()).default(['apps/zalo-mini-app/app-config.json']),
         commit_author: z.object({ name: z.string().default('GreenHouse Mobile Agent'), email: z.string().default('greenhouse-mobile-agent@users.noreply.github.com') }).default({}),
         allowed_paths: z.array(z.string()).min(1),
       })
-      .default({ allowed_paths: ['apps/zalo-mini-app/**', 'apps/mobile/**', 'packages/shared/**'], dry_run: true, branch_prefix: 'agent/', labels: ['agent-generated'], draft: true, commit_author: { name: 'GreenHouse Mobile Agent', email: 'greenhouse-mobile-agent@users.noreply.github.com' } }),
+      .default({ allowed_paths: ['apps/zalo-mini-app/**', 'apps/mobile/**', 'packages/shared/**'], dry_run: true, branch_prefix: 'agent/', labels: ['agent-generated'], draft: true, generated_paths: ['apps/zalo-mini-app/app-config.json'], commit_author: { name: 'GreenHouse Mobile Agent', email: 'greenhouse-mobile-agent@users.noreply.github.com' } }),
   }),
   claude: z
     .object({

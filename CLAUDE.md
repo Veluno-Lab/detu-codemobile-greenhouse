@@ -12,7 +12,7 @@ Bạn (Claude Code) đang **xây dựng dịch vụ này**, không phải đang 
 Node ≥ 22, TypeScript strict, Fastify (webhook), `node:sqlite` có sẵn của Node (job + lịch sử), Markdown trong `memory/` (kiến thức, có git), Playwright (ảnh), Docker Compose, vitest. Không thêm Redis/Postgres/Vector DB khi chưa có số liệu cho thấy cần.
 
 ## Cấu trúc
-- `src/` mã dịch vụ. Đã có: `config/ db/ queue/ webhook/ engine/ notify/ workflow/ cli/`. Sẽ thêm: `workspace/ analysis/ memory/ testing/ screenshot/ report/`
+- `src/` mã dịch vụ: `config/ db/ queue/ webhook/ engine/ notify/ workspace/ analysis/ memory/ testing/ screenshot/ pr/ report/ workflow/ cli/`; `wire.ts` ghép pipeline thật, `workflow/pipeline.ts` là toàn bộ một job.
 - `runtime/` tài sản nạp vào workspace mobile khi chạy job (CLAUDE.mobile.md, agents, skills, prompts). **Không** nhầm với `.claude/` (của bạn khi build).
 - `schemas/` JSON Schema hợp đồng giữa các bước; `fixtures/` dữ liệu **giả lập, đã gắn nhãn**, phải qua validate.
 - `memory/` kiến thức dự án (xem `docs/04-data-model.md`).
@@ -25,8 +25,10 @@ Node ≥ 22, TypeScript strict, Fastify (webhook), `node:sqlite` có sẵn của
 - Mỗi tính năng có test vitest; test không được bỏ qua/xóa để "xanh".
 
 ## Quy tắc Claude Code engine (chi tiết: docs/05)
-- Chỉ gọi qua `src/engine/` – một nơi duy nhất spawn `claude`. Cờ CLI phải được xác minh bằng `claude --help` ở M0, không đoán.
-- Mỗi job: workspace riêng, `--max-turns`, timeout, danh sách tool cho phép; sau đó **engine** (không phải Claude) push branch và mở PR.
+- Chỉ gọi qua `src/engine/` – một nơi duy nhất spawn `claude`. Cờ CLI đã xác minh ở `docs/05`; đổi phiên bản CLI thì xác minh lại (skill `verify-claude-cli`), không đoán.
+- Mỗi job: workspace riêng, `--max-turns`, timeout, danh sách tool cho phép; **engine** (không phải Claude) commit, push branch `agent/*` và mở PR **draft**.
+- Zalo Mini App luôn được code (bắt buộc, `platforms.zalo.enabled` chỉ được là true); native (React Native) là tùy chọn qua `platforms.native.enabled`.
+- Trạng thái job chỉ do `report/status.ts` tính từ bằng chứng; Claude chỉ được sửa chữ trong báo cáo.
 - Chế độ `mock` chỉ cho test của chính dự án; báo cáo job phải ghi rõ `engine_mode`.
 
 ## Git & an toàn (bắt buộc)

@@ -92,6 +92,19 @@ describe('guardAndCommit', () => {
     expect(sh(clone, 'diff', '--cached', '--name-only')).toBe('');
   });
 
+  it('build-generated files are restored, not committed, and are not reported as violations', async () => {
+    mkdirSync(join(clone, 'apps/zalo-mini-app'), { recursive: true });
+    writeFileSync(join(clone, 'apps/zalo-mini-app/app-config.json'), '{"v":1}\n');
+    sh(clone, 'add', '-A'); sh(clone, '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'add generated');
+    writeFileSync(join(clone, 'apps/zalo-mini-app/app-config.json'), '{"v":2}\n'); // what `npm run build` does
+    writeFileSync(join(clone, 'apps/zalo-mini-app/src/a.ts'), 'export const a = 7;\n');
+    const r = await guardAndCommit({ git, mobileDir: clone, allowedPaths: ALLOWED, generatedPaths: ['apps/zalo-mini-app/app-config.json'], message: 'm', author: AUTHOR });
+    expect(r.files).toEqual(['apps/zalo-mini-app/src/a.ts']);
+    expect(r.generatedRestored).toEqual(['apps/zalo-mini-app/app-config.json']);
+    expect(r.outOfScope).toEqual([]);
+    expect(readFileSync(join(clone, 'apps/zalo-mini-app/app-config.json'), 'utf8')).toBe('{"v":1}\n');
+  });
+
   it('flags dependency file changes; no changes means no commit', async () => {
     expect((await guard()).committed).toBe(false);
     writeFileSync(join(clone, 'apps/zalo-mini-app/package.json'), '{"dependencies":{"x":"1"}}\n');

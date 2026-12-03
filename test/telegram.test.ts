@@ -41,3 +41,40 @@ describe('telegram', () => {
     expect(logs.join('\n')).not.toContain('FAKEx');
   });
 });
+
+describe('telegram photos', () => {
+  const { mkdtempSync, writeFileSync } = require('node:fs') as typeof import('node:fs');
+  const { tmpdir } = require('node:os') as typeof import('node:os');
+  const { join } = require('node:path') as typeof import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'tg-'));
+  const png = (n: string): string => { const p = join(dir, n); writeFileSync(p, Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])); return p; };
+  const capture = () => { const calls: Array<{ url: string; form: FormData }> = []; const f = (async (url: string, init: RequestInit) => { calls.push({ url, form: init.body as FormData }); return res(200, { ok: true }); }) as unknown as typeof fetch; return { calls, f }; };
+
+  it('one photo -> sendPhoto with caption and the file', async () => {
+    const { calls, f } = capture();
+    await mk(f).sendPhotos([{ path: png('a.png'), caption: `Trước|Sau ${TOKEN}` }]);
+    expect(calls[0]!.url).toContain('/sendPhoto');
+    expect(calls[0]!.form.get('chat_id')).toBe('-100');
+    expect(String(calls[0]!.form.get('caption'))).not.toContain('FAKEx');
+    expect((calls[0]!.form.get('photo') as File).name).toBe('a.png');
+  });
+
+  it('2+ photos -> one sendMediaGroup referencing attach://; more than 10 are chunked', async () => {
+    const { calls, f } = capture();
+    await mk(f).sendPhotos([1, 2, 3].map((n) => ({ path: png(`m${n}.png`), caption: `c${n}` })));
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toContain('/sendMediaGroup');
+    expect(JSON.parse(String(calls[0]!.form.get('media')))).toHaveLength(3);
+    expect(calls[0]!.form.get('p2')).toBeTruthy();
+    const many = capture();
+    await mk(many.f).sendPhotos(Array.from({ length: 11 }, (_, n) => ({ path: png(`k${n}.png`), caption: 'x' })));
+    expect(many.calls.map((c) => c.url.split('/').pop())).toEqual(['sendMediaGroup', 'sendPhoto']);
+  });
+
+  it('retries on 429 for photos too, and never leaks the token', async () => {
+    let n = 0;
+    const f = (async () => { n++; return n === 1 ? res(429, { parameters: { retry_after: 1 } }) : res(200); }) as unknown as typeof fetch;
+    await mk(f).sendPhotos([{ path: png('r.png'), caption: 'x' }]);
+    expect(n).toBe(2);
+  });
+});

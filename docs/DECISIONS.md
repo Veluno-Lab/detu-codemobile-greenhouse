@@ -19,6 +19,13 @@ Trạng thái: **chốt** (theo brief), **đề xuất** (tôi chọn, chờ b�
 | D-13 | iOS luôn `not_run` trên Linux | **chốt** | Xcode chỉ có trên macOS |
 | D-15 | Khi Claude hết hạn mức trước giờ reset: job về hàng đợi (không tính lần thử), toàn hệ thống tạm dừng tới giờ reset (hoặc backoff nếu không đọc được giờ), **báo Telegram một lần mỗi đợt** + báo khi hoạt động trở lại. Hết credit hoặc mất đăng nhập: dừng tới khi người chạy `agent resume` | **chốt (theo yêu cầu chủ dự án)** | Cách nhận diện thông điệp là heuristic chưa xác minh với CLI thật |
 | D-14 | Mặc định `dry_run: true` cho tới khi bạn bật PR thật | đề xuất | An toàn lần đầu |
+| D-16 | **Zalo Mini App luôn được code (bắt buộc)**; React Native là tùy chọn qua `workflow.platforms.native.enabled`. Cấu hình `zalo.enabled=false` bị từ chối khi nạp | **chốt (theo yêu cầu chủ dự án)** | Mini App là web nên test local dễ, không cần build/giả lập. Native bật mà chưa có `apps/mobile/package.json` thì bỏ qua kèm ghi chú |
+| D-17 | Engine (mã) commit, push `agent/*` và mở **PR draft**; Claude chỉ sửa tệp. Out-of-scope và xóa test bị hoàn tác, `.env` không bao giờ commit, diff giống secret chặn commit | **đã áp dụng (M6)** | Giảm bề mặt rủi ro (D-11) |
+| D-18 | Khi kiểm tra bắt buộc vẫn đỏ sau 3 vòng tự sửa: trạng thái FAILED nhưng **vẫn mở PR draft** gắn `[CẦN XỬ LÝ]` + nhãn `checks-failed` để người tiếp quản | **đã áp dụng (M8), đề xuất** | Mất code còn tệ hơn có PR đỏ. Đổi nếu bạn muốn không đẩy khi đỏ |
+| D-19 | Trạng thái job do mã tính (`report/status.ts`). Được SUCCESS chỉ khi: có commit, mọi kiểm tra bắt buộc xanh, không câu hỏi mở, không mục thủ công, không bị hoàn tác, không dry_run, engine thật, không phải "xanh nhờ tự sửa/sửa test" | **đã áp dụng (M8)** | Hệ quả: mọi thay đổi có UI mới đều là PARTIAL cho tới khi người kiểm tra trên Zalo thật |
+| D-20 | Ngưỡng "ảnh đã đổi" là **số điểm ảnh tuyệt đối** (mặc định 30), không phải % trang | **đã áp dụng (M7)** | Thử thật: đổi một nhãn chữ chỉ là 0,09% trang nên ngưỡng % bỏ sót |
+| D-21 | Chỉ chụp màn **không cần đăng nhập**; tự động đăng nhập chưa hỗ trợ | **giới hạn đã biết** | Cần BE test + tài khoản + selector đã kiểm chứng |
+| D-22 | Tự dựng BE + MongoDB bằng Docker để chạy E2E **chưa hỗ trợ**; `real_env.mode` chỉ `none` / `external` | **giới hạn đã biết** | Docker daemon tắt khi phát triển nên không thể kiểm chứng; không khai khống |
 
 ## Câu hỏi cho chủ dự án
 1. D-07 (quan trọng nhất).

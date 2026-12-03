@@ -62,12 +62,14 @@ for p in (ROOT / "memory").rglob("*.md"):
     if d and d.get("status") not in ("confirmed", "inferred", "needs-human"):
         errors.append(f"{p.relative_to(ROOT)}: bad status")
 
+USER_CREATED = {"config/agent.config.yaml"}
 # Backticked relative paths in docs must exist (only obvious repo-relative ones)
 pat = re.compile(r"`((?:docs|schemas|fixtures|runtime|config|checklists|memory|scripts)/[A-Za-z0-9_./-]+\.[a-z]+)`")
 for p in list(ROOT.glob("*.md")) + list((ROOT / "docs").glob("*.md")) + list((ROOT / "checklists").glob("*.md")):
     for m in pat.finditer(p.read_text()):
         ref = m.group(1)
         if "<" in ref or "*" in ref: continue
+        if ref in USER_CREATED: continue  # created by the operator from the *.example file, never committed
         if not (ROOT / ref).exists():
             errors.append(f"{p.relative_to(ROOT)}: references missing path {ref}")
 

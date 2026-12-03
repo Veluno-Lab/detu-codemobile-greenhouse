@@ -1,0 +1,13 @@
+services:
+  agent:
+    build: .
+    image: greenhouse-mobile-agent
+    restart: unless-stopped
+    env_file: .env                  # secrets: GITHUB_WEBHOOK_SECRET, GITHUB_TOKEN, TELEGRAM_*, (CLAUDE_* only for token/api_key modes)
+    ports:
+      - "127.0.0.1:8787:8787"       # put an HTTPS reverse proxy (Caddy/Nginx) in front; do not expose this port directly
+    volumes:
+      - ./data:/app/data                                         # SQLite, workspaces, reports, memory (back this up)
+      - ./config/agent.config.yaml:/app/config/agent.config.yaml:ro
+      - ${AGENT_SSH_DIR:-./secrets/ssh}:/home/node/.ssh:ro        # deploy keys (be/fe read-only, mobile write) + known_hosts + config
+      - ${AGENT_CLAUDE_DIR:-./secrets/claude}:/home/node/.claude  # Claude login (subscription_login); created by `claude auth login`

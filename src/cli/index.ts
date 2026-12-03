@@ -12,6 +12,10 @@ import { prepareJob } from '../workflow/prepare.js';
 import { bootstrapMemory } from '../memory/bootstrap.js';
 import { MemoryError } from '../memory/store.js';
 import { join } from 'node:path';
+import { createHmac, randomUUID } from 'node:crypto';
+import { listChats, TelegramError } from '../notify/telegram.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { realWorker, reportDir } from '../wire.js';
 
 const USAGE = `agent <command>
   status            trạng thái hàng đợi + engine
@@ -22,9 +26,13 @@ const USAGE = `agent <command>
   config check      kiểm tra cấu hình và secret (không in giá trị secret)
   config show       in cấu hình (che secret)
   diff <be|fe> [base] [head]  (chỉ đọc) fetch repo web, phân loại thay đổi theo module/loại, in kết quả
+  run --be <base>..<head>|last [--fe <base>..<head>|last]  chạy TRỌN một job (analyze→code→test→commit→ảnh→PR→báo cáo) ngay, theo dry_run trong config; gọi Claude, tốn hạn mức
+  report <jobId> [--send]  in báo cáo đã lưu của job (hoặc gửi lại Telegram)
+  replay <payload.json> --url <http://host:port>  gửi lại một webhook đã ký (kiểm tra đường ống)
   analyze --be <base>..<head> [--fe <base>..<head>]  chạy thật bước chuẩn bị + phân tích Claude cho một khoảng commit (gọi Claude, tốn hạn mức; không sửa/đẩy gì)
   memory list|show <path>|confirm <path>|history|restore <commit>|retrieve --modules M04,M11|bootstrap --docs <dir>  quản lý Memory (bootstrap gọi Claude, tốn hạn mức)
   claude-status     kiểm tra đăng nhập Claude (claude auth status; không tốn hạn mức, không in e-mail)
+  telegram-chats    liệt kê các chat/group bot đã thấy (để lấy TELEGRAM_CHAT_ID); không in token
   test-telegram     gửi một tin thử vào group`;
 
 async function run(argv: string[]): Promise<number> {
@@ -77,6 +85,51 @@ async function run(argv: string[]): Promise<number> {
       console.log(renderFileClassification(files));
       console.log(JSON.stringify({ summary: summarize(files), prescreen: prescreen(files) }, null, 2));
       return 0;
+    }
+    case 'run': {
+      const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
+      const ranges = { be: flag('--be'), fe: flag('--fe') };
+      if (!ranges.be && !ranges.fe) { console.error('dùng: agent run --be <base>..<head> [--fe <base>..<head>]'); return 2; }
+      for (const key of ['be', 'fe'] as const) {
+        const r = ranges[key];
+        if (!r) continue;
+        let [base, head] = r.split('..');
+        if (r === 'last') { // the newest commit of the tracked branch, compared with its parent
+          const cache = await app.workspace.syncCache(key);
+          head = (await app.git(['rev-parse', `refs/heads/${app.config.github.repos[key].branch}`], { gitDir: cache })).trim();
+          base = (await app.git(['rev-parse', `${head}^`], { gitDir: cache })).trim();
+        }
+        if (!base || !head) { console.error(`--${key} cần dạng <base>..<head> hoặc "last"`); return 2; }
+        const res = app.queue.enqueueEvent({ repo: key, ref: `refs/heads/${app.config.github.repos[key].branch}`, beforeSha: base, headSha: head, kind: 'push' });
+        if (!res.accepted) { console.error(`${key}: ${res.reason} (commit này đã có trong DB; dùng DATA_DIR khác để chạy lại)`); return 1; }
+      }
+      const job = app.queue.claimJob(app.queue.list(1)[0]!.id, 'cli-run');
+      if (!job) { console.error('không claim được job'); return 1; }
+      console.error(`dry_run=${app.config.github.pr.dry_run} | auth=${app.config.claude.auth_mode} | job #${job.id}`);
+      await realWorker(app, 'cli-run').process(job);
+      const done = app.queue.get(job.id)!;
+      console.log(JSON.stringify({ id: done.id, status: done.status, step: done.step, attempts: done.attempts, branch: done.branch, pr_url: done.pr_url, last_failure: done.last_failure, error: done.error }, null, 2));
+      const rt = join(reportDir(app, job.id), 'report.txt');
+      if (existsSync(rt)) console.log('\n' + readFileSync(rt, 'utf8'));
+      return done.status === 'failed' ? 1 : 0;
+    }
+    case 'report': {
+      const id = Number(arg);
+      const f = join(reportDir(app, id), 'report.txt');
+      if (!existsSync(f)) { console.error('chưa có báo cáo cho job này'); return 1; }
+      const text = readFileSync(f, 'utf8');
+      if (argv.includes('--send')) { await app.notifier.send(text); console.log('đã gửi'); } else console.log(text);
+      return 0;
+    }
+    case 'replay': {
+      const file = arg;
+      const url = argv[argv.indexOf('--url') + 1];
+      if (!file || !url || !app.secrets.webhookSecret) { console.error('dùng: agent replay <payload.json> --url <http://host:port> (cần GITHUB_WEBHOOK_SECRET)'); return 2; }
+      const body = readFileSync(file);
+      const sig = `sha256=${createHmac('sha256', app.secrets.webhookSecret).update(body).digest('hex')}`;
+      const res = await fetch(`${url.replace(/\/$/, '')}${app.config.github.webhook_path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-github-event': 'push', 'x-github-delivery': randomUUID(), 'x-hub-signature-256': sig }, body });
+      console.log(res.status, await res.text());
+      return res.ok ? 0 : 1;
     }
     case 'analyze': {
       const flag = (n: string): string | undefined => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined; };
@@ -155,6 +208,19 @@ async function run(argv: string[]): Promise<number> {
       const p = await readAuthStatus({ cliPath: app.config.claude.cli_path, authMode: app.config.claude.auth_mode, secrets: app.secrets });
       console.log(JSON.stringify(p.ok ? { ...p.status, loginExpiresAt: p.status.loginExpiresAt?.toISOString() ?? null } : p, null, 2));
       return p.ok && p.status.loggedIn ? 0 : 1;
+    }
+    case 'telegram-chats': {
+      if (!app.secrets.telegramBotToken) { console.error('Chưa có TELEGRAM_BOT_TOKEN trong .env'); return 1; }
+      try {
+        const chats = await listChats(app.secrets.telegramBotToken, app.redact);
+        if (!chats.length) { console.log('Bot chưa thấy chat nào. Thêm bot vào group, gửi 1 tin nhắn vào group (hoặc gõ /start với bot), rồi chạy lại.'); return 1; }
+        for (const c of chats) console.log(`${String(c.id).padEnd(16)} ${c.type.padEnd(11)} ${c.title}`);
+        console.log('\nChép số id của group (thường âm, dạng -100…) vào TELEGRAM_CHAT_ID trong .env');
+        return 0;
+      } catch (e) {
+        console.error(e instanceof TelegramError ? e.message : e);
+        return 1;
+      }
     }
     case 'test-telegram':
       await app.notifier.send('✅ Tin thử từ GreenHouse Mobile Agent.');

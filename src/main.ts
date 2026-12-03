@@ -2,7 +2,9 @@ import { ConfigError } from './config/load.js';
 import { repoFullName } from './webhook/github.js';
 import { buildServer } from './webhook/server.js';
 import { bootstrap } from './bootstrap.js';
-import { Worker } from './workflow/worker.js';
+import { randomUUID } from 'node:crypto';
+import { realWorker } from './wire.js';
+import { RepoPoller } from './webhook/poller.js';
 import { readAuthStatus, type AuthProbe } from './engine/auth-status.js';
 import { monitorOnce } from './engine/auth-monitor.js';
 
@@ -17,7 +19,7 @@ async function main(): Promise<void> {
   const server = buildServer({
     authInfo: () => (lastAuth?.ok ? { loggedIn: lastAuth.status.loggedIn, subscription: lastAuth.status.subscriptionType ?? null, loginExpiresAt: lastAuth.status.loginExpiresAt?.toISOString() ?? null } : lastAuth ? { error: lastAuth.error } : null),
     queue, engine: state, logger,
-    secret: secrets.webhookSecret!,
+    secret: secrets.webhookSecret ?? randomUUID(), // poll mode without a secret: the webhook route can never authenticate, which is the point
     path: config.github.webhook_path,
     maxBodyBytes: config.github.max_body_bytes,
     repos: {
@@ -32,19 +34,30 @@ async function main(): Promise<void> {
 
   let timer: NodeJS.Timeout | undefined;
   if (config.workflow.worker_enabled) {
-    // The real pipeline handler arrives with M3–M8. Until then the worker must stay off (default).
-    logger.warn('worker_enabled=true but no pipeline handler is wired yet; jobs will fail with a clear message');
-    const worker = new Worker({
-      queue, state, alerts: app.alerts, logger, workerId: `w-${process.pid}`,
-      retryDelaySeconds: config.workflow.retry_delay_seconds,
-      handler: async () => ({ status: 'failed', error: 'pipeline not implemented yet (milestones M3–M8)' }),
-    });
+    const worker = realWorker(app, `w-${process.pid}`);
     let busy = false;
     timer = setInterval(() => {
       if (busy) return;
       busy = true;
       worker.tick().catch((e) => logger.error('worker tick failed', { error: e })).finally(() => { busy = false; });
     }, config.workflow.poll_interval_seconds * 1000);
+  }
+
+  let pollTimer: NodeJS.Timeout | undefined;
+  if (config.github.poll.enabled) {
+    const poller = new RepoPoller({
+      git: app.git, db: app.db, queue, heads: app.heads, logger,
+      repos: (['be', 'fe'] as const).map((key) => ({ key, url: config.github.repos[key].url, branch: config.github.repos[key].branch })),
+    });
+    let polling = false;
+    const tick = (): void => {
+      if (polling) return;
+      polling = true;
+      poller.pollOnce().catch((e) => logger.error('poll tick failed', { error: e })).finally(() => { polling = false; });
+    };
+    tick();
+    pollTimer = setInterval(tick, config.github.poll.interval_seconds * 1000);
+    logger.info('poll mode on', { everySeconds: config.github.poll.interval_seconds });
   }
 
   let authTimer: NodeJS.Timeout | undefined;
@@ -62,6 +75,7 @@ async function main(): Promise<void> {
   const stop = async (): Promise<void> => {
     if (timer) clearInterval(timer);
     if (authTimer) clearInterval(authTimer);
+    if (pollTimer) clearInterval(pollTimer);
     await server.close();
     app.db.close();
     process.exit(0);

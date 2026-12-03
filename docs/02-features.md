@@ -46,21 +46,21 @@ Nhận `push` và `pull_request` (closed + merged) của BE/FE.
 - AC4: Không xóa/vô hiệu test, không hardcode dữ liệu để qua build.
 - AC5: Commit nhỏ, có thông điệp tham chiếu SHA web.
 
-## F07 · Quy trình Coding React Native (ngủ đông)
-- AC1: Chỉ chạy khi `apps/mobile/package.json` tồn tại và `native.enabled: true`; ngược lại ghi "skipped: native chưa khởi tạo", không phải lỗi.
+## F07 · Quy trình Coding React Native (tùy chọn)
+- AC1: Bật/tắt bằng `workflow.platforms.native.enabled` (mặc định tắt). Chỉ chạy khi bật **và** `apps/mobile/package.json` tồn tại; ngược lại ghi "bỏ qua" trong báo cáo, không phải lỗi. (Zalo Mini App thì luôn chạy, không tắt được.)
 - AC2: Cùng quy tắc phạm vi/commit như F06 nhưng trong `apps/mobile`.
 - AC3: Build Android chạy được trên Linux; iOS luôn `not_run` trên Linux và được ghi rõ trong báo cáo.
 
 ## F08 · Testing Engine
 - AC1: Chạy theo cấu hình: typecheck + build Zalo Mini App; test đơn vị nếu có; kiểm tra API contract so với BE ở commit đích.
 - AC2: Mỗi kết quả gắn nhãn `real | mock | simulated | not_run` và `pass | fail | skipped | blocked`.
-- AC3: Môi trường test thật: BE ở commit đích + MongoDB replica set + seed (docker compose); nếu không dựng được → các test cần BE là `blocked`, không giả làm `real`.
+- AC3: E2E với BE chạy thật: `real_env.mode=external` chỉ kiểm tra kết nối tới môi trường test có sẵn; `none` → ghi `blocked`. **Tự dựng BE + MongoDB bằng Docker chưa hỗ trợ.** Không bao giờ giả làm E2E.
 - AC4: Sinh danh sách **Manual Test** (tên, bước, kết quả mong đợi, lý do) cho phần cần Zalo thật/thiết bị.
 - AC5: Quy tắc kết luận: build bắt buộc fail hoặc test quan trọng fail → không bao giờ SUCCESS.
 
 ## F09 · Screenshot Engine
 - AC1: Chỉ chạy khi phân tích chỉ ra thay đổi UI mobile.
-- AC2: Chụp Before (nhánh gốc) và After (nhánh agent) bằng Playwright, viewport di động (mặc định 390×844), cùng dữ liệu seed.
+- AC2: Chụp Before (`git worktree` của nhánh gốc) và After (nhánh agent) bằng Chromium thật + dev server thật mỗi bên, viewport di động (mặc định 390×844). **Chỉ chụp được màn không cần đăng nhập** (tự động đăng nhập chưa hỗ trợ); ngưỡng "đổi" là số điểm ảnh tuyệt đối (`change_threshold_pixels`).
 - AC3: Sinh ảnh so sánh cạnh nhau + đánh dấu vùng khác biệt; lưu `data/reports/<job-id>/screens/`.
 - AC4: Mỗi ảnh ghi môi trường chụp ("trình duyệt giả lập di động, không phải Zalo/thiết bị thật").
 - AC5: Không có ảnh minh họa giả; không chụp được → ghi lý do.
@@ -69,7 +69,7 @@ Nhận `push` và `pull_request` (closed + merged) của BE/FE.
 - AC1: Engine (không phải Claude) push nhánh `agent/*` và mở PR bằng token có quyền giới hạn.
 - AC2: PR mô tả: SHA web, bảng Impact, kết quả test (có nhãn real/mock), Manual Test cần làm.
 - AC3: Chặn cứng push vào `main`/`master`; chế độ `dry_run` không push.
-- AC4: Không tự merge; nhãn PR `agent-generated`.
+- AC4: Không tự merge; PR luôn là **draft**, nhãn `agent-generated` (+ `checks-failed` và tiêu đề `[CẦN XỬ LÝ]` khi kiểm tra bắt buộc đỏ để người tiếp quản).
 
 ## F11 · Telegram Reporting
 - AC1: Báo cáo theo `docs/07-testing-reporting.md`, trạng thái chỉ `SUCCESS | PARTIAL SUCCESS | FAILED` (+ `NO MOBILE CHANGE` thông tin).

@@ -200,6 +200,13 @@ export class JobQueue {
     return this.db.prepare('SELECT * FROM jobs ORDER BY id DESC LIMIT ?').all(limit) as unknown as JobRow[];
   }
 
+  /** Jobs that started in the last `hours` hours (a job counts once, even if it was retried or deferred). */
+  startedWithin(hours: number): number {
+    const since = new Date(this.now().getTime() - hours * 3_600_000).toISOString();
+    const r = this.db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE started_at IS NOT NULL AND started_at > ?').get(since) as { n: number };
+    return Number(r.n);
+  }
+
   waitingCount(): number {
     const r = this.db.prepare("SELECT COUNT(*) AS n FROM jobs WHERE status = 'queued'").get() as { n: number };
     return Number(r.n);

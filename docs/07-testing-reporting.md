@@ -3,7 +3,7 @@
 ## Nhãn bắt buộc cho mọi kết quả test
 | Nhãn loại | Nghĩa |
 |---|---|
-| `real` | Chạy với BE thật (commit đích) + MongoDB + dữ liệu seed |
+| `real` | Lệnh/kiểm tra được **chạy thật**, không mock (typecheck, build, đối chiếu tĩnh với mã BE thật, kết nối tới BE test). **Không** có nghĩa là E2E với dữ liệu thật: E2E luôn ghi riêng và hiện là `blocked` nếu chưa có môi trường |
 | `mock` | Chạy với API/response giả |
 | `simulated` | Dữ liệu/trạng thái nghiệp vụ dựng tay |
 | `not_run` | Không chạy được (ghi lý do) |
